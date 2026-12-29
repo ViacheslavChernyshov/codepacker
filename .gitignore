@@ -1,0 +1,5 @@
+dist/
+logs/*.log
+logs/screenshots/
+.DS_Store
+Thumbs.db

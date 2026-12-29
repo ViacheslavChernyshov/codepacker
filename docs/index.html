@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI Project Packer — Chrome Extension</title>
+  <link rel="icon" href="./icon128.png">
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #0b1120;
+      --surface: #111827;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --border: #1e293b;
+      --accent: #38bdf8;
+      --accent2: #a855f7;
+    }
+    @media (prefers-color-scheme: light) {
+      :root {
+        --bg: #f8fafc;
+        --surface: #ffffff;
+        --text: #0f172a;
+        --muted: #475569;
+        --border: #e2e8f0;
+        --accent: #2563eb;
+        --accent2: #7c3aed;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    .wrap { max-width: 880px; margin: 0 auto; padding: 56px 20px 64px; }
+    .hero { display: flex; align-items: center; gap: 22px; flex-wrap: wrap; margin-bottom: 36px; }
+    .hero img { width: 84px; height: 84px; border-radius: 18px; }
+    .hero h1 { margin: 0; font-size: 2.2rem; line-height: 1.15; }
+    .hero p { margin: 8px 0 0; color: var(--muted); font-size: 1.05rem; max-width: 600px; }
+    .pills { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+    .pill {
+      font-size: 0.82rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--accent);
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 16px;
+      margin-bottom: 32px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px 22px;
+    }
+    .card h2 { margin: 0 0 8px; font-size: 1.05rem; }
+    .card p { margin: 0; color: var(--muted); font-size: 0.94rem; }
+    .cta-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+    .btn {
+      display: inline-block;
+      padding: 10px 18px;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 0.95rem;
+      text-decoration: none;
+      border: 1px solid var(--border);
+      color: var(--text);
+      background: var(--surface);
+    }
+    .btn.primary {
+      background: linear-gradient(135deg, #2563eb, #7c3aed);
+      border-color: transparent;
+      color: #ffffff;
+    }
+    .chats { margin-top: 28px; color: var(--muted); font-size: 0.92rem; }
+    .chats strong { color: var(--text); }
+    footer {
+      margin-top: 40px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+    footer a { color: var(--accent); text-decoration: none; }
+    footer a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <section class="hero">
+      <img src="./icon128.png" alt="AI Project Packer icon">
+      <div>
+        <h1>AI Project Packer</h1>
+        <p>Pack local project folders into plain-text parts for AI web chats and safely apply returned code edits back to disk — 100% locally in Chrome.</p>
+        <div class="pills">
+          <span class="pill">Manifest V3</span>
+          <span class="pill">100% Local</span>
+          <span class="pill">Secret Redaction</span>
+          <span class="pill">Myers Diff + Undo</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="grid">
+      <div class="card">
+        <h2>Plain-Text Bundles</h2>
+        <p>Splits your codebase into 500 KB, 750 KB, or 1 MB <code>.txt</code> parts with a full <code>PROJECT INDEX</code> and incremental delta mode (<code>Δ</code>).</p>
+      </div>
+      <div class="card">
+        <h2>Privacy by Default</h2>
+        <p>Never sends data to developer servers. Automatically skips <code>.env</code>, keys, <code>.git</code>, binaries, and redacts detected tokens with <code>[REDACTED]</code>.</p>
+      </div>
+      <div class="card">
+        <h2>One-Click Attach</h2>
+        <p>Attach parts directly or drag-and-drop into AI web chats, paired with ready-made Feature, Bugfix, and Review prompts (RU / EN).</p>
+      </div>
+      <div class="card">
+        <h2>Safe Apply &amp; Undo</h2>
+        <p>Applies <code>FULL_FILE</code>, <code>SEARCH/REPLACE</code>, <code>DELETE</code>, and <code>RENAME</code> edits with full Myers Diff preview, conflict detection, and persistent Undo.</p>
+      </div>
+    </section>
+
+    <div class="cta-row">
+      <a class="btn primary" href="./privacy.html">Privacy Policy</a>
+      <a class="btn" href="https://github.com/OWNER/REPO">Source on GitHub</a>
+    </div>
+
+    <p class="chats">
+      <strong>Supported AI chats:</strong>
+      Gemini, Google AI Studio, ChatGPT, Claude, DeepSeek.
+    </p>
+
+    <footer>
+      <span>AI Project Packer · Open Source (MIT)</span>
+      <a href="./privacy.html">Privacy Policy</a>
+    </footer>
+  </div>
+</body>
+</html>

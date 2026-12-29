@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI Project Packer</title>
+  <link rel="stylesheet" href="sidepanel.css">
+</head>
+<body>
+  <header class="app-header">
+    <div class="brand-row">
+      <div class="row-tight">
+        <strong class="brand-title">AI Project Packer</strong>
+        <span id="versionBadge" class="ver-badge">v…</span>
+        <span id="fullModeLabel" class="muted small full-only" data-i18n="fullModeLabel">Настройка файлов</span>
+      </div>
+      <div class="row-tight">
+        <button id="btnOpenFull" class="btn-sm side-only" type="button" disabled data-i18n="openFull" data-i18n-title="openFullTitle" title="Настроить файлы и исключения проекта на весь экран">⤢ Файлы</button>
+        <button id="btnOpenSettings" class="btn-sm" type="button" data-i18n-title="openSettingsTitle" title="Настройки расширения и сброс">⚙</button>
+        <button id="btnDiscardChanges" class="btn-sm full-only hidden" type="button" data-i18n="discard" data-i18n-title="discardTitle" title="Отменить несохранённые изменения">Отменить</button>
+        <button id="btnSaveFull" class="btn-sm full-only" type="button" data-i18n="save" data-i18n-title="saveTitle" title="Сохранить исключения проекта и сразу обновить боковую панель">💾 Сохранить</button>
+        <button id="btnSaveAndClose" class="primary btn-sm full-only" type="button" data-i18n="saveAndClose" data-i18n-title="saveAndCloseTitle" title="Сохранить исключения проекта, обновить панель и закрыть вкладку">💾 Сохранить и закрыть</button>
+        <button id="btnCloseFull" class="btn-sm full-only" type="button" data-i18n="close" data-i18n-title="closeTitle" title="Закрыть вкладку настройки">✕ Закрыть</button>
+      </div>
+    </div>
+    <div class="project-bar">
+      <select id="projectSelect" data-i18n-title="selectProjectTitle" title="Выберите проект">
+        <option value="" data-i18n="noProjectsOption">Нет проектов — нажмите +</option>
+      </select>
+      <button id="btnAddProject" class="icon-btn primary" type="button" data-i18n-title="addProjectTitle" title="Добавить новую папку проекта">+</button>
+      <button id="btnRescan" class="icon-btn" type="button" disabled data-i18n-title="rescanTitle" title="Обновить список файлов и перепроверить доступ к папке">↻</button>
+      <button id="btnRemoveProject" class="icon-btn danger side-only" type="button" disabled data-i18n-title="removeProjectTitle" title="Убрать проект из списка (файлы на диске не удаляются)">×</button>
+    </div>
+    <div id="permBanner" class="perm-banner hidden">
+      <span class="small" data-i18n="permMissing">Нет доступа к папке</span>
+      <button id="btnGrantPerm" class="primary btn-sm" type="button" data-i18n="grantPerm" data-i18n-title="grantPermTitle" title="Запросить у браузера доступ на чтение и запись папки проекта">🔓 Открыть доступ</button>
+    </div>
+  </header>
+
+  <nav id="mainTabs" class="tabs side-only">
+    <button id="tabBtnChat" class="tab-btn active" type="button" data-i18n="tabChat" data-i18n-title="tabChatTitle" title="Собрать файлы проекта и отправить в чат ИИ">1. В чат</button>
+    <button id="tabBtnApply" class="tab-btn" type="button" data-i18n="tabApply" data-i18n-title="tabApplyTitle" title="Вставить ответ ИИ и применить правки в папку проекта">2. В проект</button>
+  </nav>
+
+  <div id="statusBar" class="status hidden" role="status">
+    <span id="statusText"></span>
+    <button id="btnDismissStatus" class="mini-icon" type="button" data-i18n-title="dismissTitle" title="Скрыть">×</button>
+  </div>
+
+  <!-- EMPTY STATE -->
+  <section id="emptyView" class="content hidden">
+    <div class="card empty-card">
+      <strong data-i18n="emptyTitle">Начало работы</strong>
+      <ol class="steps-list">
+        <li data-i18n="emptyStep1">Добавьте локальную папку проекта.</li>
+        <li data-i18n="emptyStep2">Соберите части .txt и отправьте в чат ИИ с промптом.</li>
+        <li data-i18n="emptyStep3">Вставьте ответ ИИ во вкладке «2. В проект».</li>
+      </ol>
+      <button id="btnEmptyAddProject" class="primary btn-block" type="button" data-i18n="emptyAddBtn" data-i18n-title="emptyAddTitle" title="Выбрать локальную папку проекта на диске">+ Выбрать папку проекта</button>
+    </div>
+  </section>
+
+  <!-- TAB 1: CHAT (side panel: pack + prompt; full mode: 2-col file configurator) -->
+  <section id="tabChat" class="content">
+    <aside id="filtersPanel" class="full-only full-sidebar">
+      <div class="card">
+        <strong data-i18n="autoExclude">Исключать автоматически</strong>
+        <div class="preset-grid">
+          <label class="check-label"><input id="presetBuildDirs" type="checkbox" checked><span data-i18n="presetBuildDirs">Папки сборки</span></label>
+          <label class="check-label"><input id="presetLockfiles" type="checkbox" checked><span data-i18n="presetLockfiles">Lock-файлы</span></label>
+          <label class="check-label"><input id="presetLogs" type="checkbox" checked><span data-i18n="presetLogs">Логи</span></label>
+          <label class="check-label"><input id="presetTests" type="checkbox"><span data-i18n="presetTests">Тесты</span></label>
+          <label class="check-label"><input id="presetDocs" type="checkbox"><span data-i18n="presetDocs">Доки</span></label>
+          <label class="check-label"><input id="presetGitignore" type="checkbox" checked><span>.gitignore</span></label>
+        </div>
+      </div>
+
+      <div class="card">
+        <strong data-i18n="customRules">Свои правила</strong>
+        <div class="row-nowrap">
+          <input id="customRuleInput" type="text" data-i18n-placeholder="rulePlaceholder" placeholder="папка/, *.ext или маска (Enter)">
+          <button id="btnAddCustomRule" type="button" data-i18n-title="addRuleTitle" title="Добавить правило">+</button>
+        </div>
+        <div id="customRulesList" class="chip-list"></div>
+      </div>
+
+      <div class="card">
+        <div class="row-nowrap">
+          <span class="muted small nowrap" data-i18n="removeAbove">Снять &gt;</span>
+          <input id="heavyKbInput" type="number" min="10" max="10000" step="10" value="100" class="num-sm">
+          <span class="muted small" data-i18n="kbUnit">КБ</span>
+          <button id="btnExcludeHeavy" type="button" class="btn-sm ml-auto" disabled data-i18n="excludeBtn" data-i18n-title="excludeHeavyTitle" title="Снять галочки со всех файлов больше указанного размера">Снять</button>
+        </div>
+      </div>
+
+      <div class="card reset-box">
+        <button id="btnResetProject" class="btn-block" type="button" disabled data-i18n="resetProjectBtn" data-i18n-title="resetProjectTitle" title="Сбросить фильтры, свои правила и галочки этого проекта к настройкам по умолчанию">♻ Сбросить исключения проекта</button>
+        <span class="muted small" data-i18n="resetProjectHint">Только этот проект; сброс расширения — в ⚙</span>
+      </div>
+    </aside>
+
+    <!-- Side panel: compact pack & parts card -->
+    <div class="card side-only">
+      <div class="row-between">
+        <span id="packStats" class="muted small">0/0 ф. · 0 B</span>
+        <button id="btnToggleSideTree" class="btn-sm" type="button" data-i18n="filesToggleShow" data-i18n-title="filesToggleTitle" title="Показать или скрыть дерево файлов проекта">▸ Файлы</button>
+      </div>
+      <div class="row-nowrap">
+        <button id="size500" class="size-btn active" type="button" data-i18n="size500" data-i18n-title="size500Title" title="Максимум 500 КБ на одну текстовую часть">500К</button>
+        <button id="size750" class="size-btn" type="button" data-i18n="size750" data-i18n-title="size750Title" title="Максимум 750 КБ на одну текстовую часть">750К</button>
+        <button id="size1024" class="size-btn" type="button" data-i18n="size1024" data-i18n-title="size1024Title" title="Максимум 1 МБ на одну текстовую часть">1М</button>
+        <label class="check-label small nowrap" data-i18n-title="compressTitle" title="Убрать хвостовые пробелы и лишние пустые строки">
+          <input id="chkCompress" type="checkbox">
+          <span data-i18n="compress">Сжать</span>
+        </label>
+        <button id="btnGenerateParts" class="primary btn-sm nowrap" type="button" disabled data-i18n="packBtn" data-i18n-title="packBtnTitle" title="Собрать выбранные текстовые файлы в части .txt">⚡ Собрать</button>
+        <button id="btnGenerateDelta" class="btn-sm nowrap hidden" type="button" data-i18n-title="deltaBtnTitle" title="Собрать только файлы, изменённые с прошлой полной сборки">Δ Изм. (0)</button>
+      </div>
+      <div id="partsArea" class="parts-area hidden">
+        <div class="row-between">
+          <div class="row-tight">
+            <span id="partsSummary" class="small"></span>
+            <span id="partsStaleBadge" class="badge warn hidden" data-i18n="staleBadge" data-i18n-title="staleBadgeTitle" title="Файлы или настройки изменились — пересоберите части">Устарело</span>
+          </div>
+          <div class="row-tight">
+            <button id="btnAttachAll" class="primary btn-sm" type="button" data-i18n="attachAll" data-i18n-title="attachAllTitle" title="Прикрепить все части в открытый чат ИИ">📎 Все</button>
+            <button id="btnDownloadAll" class="btn-sm" type="button" data-i18n-title="downloadAllTitle" title="Скачать все части (.txt)">⬇</button>
+            <button id="btnShowFolder" class="btn-sm" type="button" disabled data-i18n-title="showFolderTitle" title="Показать скачанные файлы в папке">📂</button>
+          </div>
+        </div>
+        <div id="partsList" class="parts-list"></div>
+      </div>
+    </div>
+
+    <!-- Shared file tree panel -->
+    <div id="treePanel" class="card tree-card hidden">
+      <div class="row-between">
+        <span id="treeStats" class="muted small full-only">0 / 0 · ~0 ток.</span>
+        <div class="row-tight pill-group">
+          <button id="filterAll" class="pill active" type="button" data-i18n-title="filterAllTitle" title="Показать все файлы проекта">Все</button>
+          <button id="filterIncluded" class="pill" type="button" data-i18n-title="filterIncludedTitle" title="Показать только включённые в сборку файлы">Вкл</button>
+          <button id="filterExcluded" class="pill" type="button" data-i18n-title="filterExcludedTitle" title="Показать только исключённые файлы">Искл</button>
+          <button id="filterHeavy" class="pill" type="button" data-i18n="filterHeavy" data-i18n-title="filterHeavyTitle" title="Отсортировать файлы по убыванию размера">Тяжёлые</button>
+        </div>
+      </div>
+      <div class="row-nowrap">
+        <input id="fileFilterInput" type="text" data-i18n-placeholder="searchPlaceholder" placeholder="Поиск файла или папки...">
+        <button id="btnSelectVisible" class="btn-sm" type="button" data-i18n-title="selectVisibleTitle" title="Выбрать все видимые файлы">✓</button>
+        <button id="btnClearFiles" class="btn-sm" type="button" data-i18n-title="clearVisibleTitle" title="Снять все видимые файлы">✕</button>
+        <button id="btnResetOverrides" class="btn-sm nowrap" type="button" data-i18n="byFilters" data-i18n-title="byFiltersTitle" title="Сбросить ручные галочки к текущим фильтрам">По фильтрам</button>
+        <button id="btnToggleExpand" class="btn-sm" type="button" data-i18n-title="collapseAllTitle" title="Развернуть или свернуть все папки">▾</button>
+      </div>
+      <div id="fileTree" class="file-tree">
+        <div class="muted small" style="padding: 8px;" data-i18n="noFiles">Нет файлов.</div>
+      </div>
+    </div>
+
+    <!-- Side panel: compact task & prompts card -->
+    <div class="card side-only">
+      <div class="row-between">
+        <div class="row-tight mode-pills">
+          <strong data-i18n="taskLabel">Задача</strong>
+          <button id="modeFeature" class="pill active" type="button" data-i18n="modeFeature" data-i18n-title="modeFeatureTitle" title="Новая возможность: план и вопросы → реализация кода">Фича</button>
+          <button id="modeBugfix" class="pill" type="button" data-i18n="modeBugfix" data-i18n-title="modeBugfixTitle" title="Исправление бага: вставьте описание и лог/стектрейс в поле ниже">Ошибка</button>
+          <button id="modeReview" class="pill" type="button" data-i18n="modeReview" data-i18n-title="modeReviewTitle" title="Код-ревью или вопрос без изменения файлов">Ревью</button>
+          <span id="rulesFileBadge" class="ver-badge hidden"></span>
+        </div>
+        <button id="btnClearTask" class="mini-icon" type="button" data-i18n-title="clearTaskTitle" title="Очистить задачу">✕</button>
+      </div>
+      <textarea id="taskInput" class="sans" rows="3" data-i18n-placeholder="taskPlaceholderFeature" placeholder="Опишите задачу или ответы на вопросы ИИ..."></textarea>
+      <button id="btnCopyPlanPrompt" class="primary btn-block" type="button" data-i18n="promptPlanFeature" data-i18n-title="promptPlanTitle" title="Отправьте вместе с частями проекта">📋 1. План и вопросы</button>
+      <div id="codePromptBtns" class="grid-2">
+        <button id="btnCopyFullPrompt" class="btn-sm" type="button" data-i18n="promptFull" data-i18n-title="promptFullTitle" title="Попросить ИИ вернуть изменённые файлы целиком">📋 2. Код (файлы)</button>
+        <button id="btnCopySrPrompt" class="btn-sm" type="button" data-i18n="promptSr" data-i18n-title="promptSrTitle" title="Попросить ИИ вернуть компактные блоки SEARCH/REPLACE">📋 2б. SEARCH/REPLACE</button>
+      </div>
+      <details id="promptPreviewDetails" class="prompt-details hidden">
+        <summary class="muted small" data-i18n="lastPrompt">Последний промпт</summary>
+        <pre id="promptPreviewText" class="prompt-preview"></pre>
+      </details>
+    </div>
+  </section>
+
+  <!-- TAB 2: APPLY -->
+  <section id="tabApply" class="content side-only hidden">
+    <div class="card">
+      <div class="row-between">
+        <strong data-i18n="replyTitle">Ответ ИИ с кодом</strong>
+        <div class="row-tight">
+          <button id="btnPasteParse" class="primary btn-sm" type="button" data-i18n="pasteBtn" data-i18n-title="pasteBtnTitle" title="Вставить из буфера и сразу разобрать">📋 Вставить</button>
+          <button id="btnParseReply" class="btn-sm" type="button" data-i18n="parseBtn" data-i18n-title="parseBtnTitle" title="Разобрать вставленный ответ ИИ">Разобрать</button>
+          <button id="btnClearReply" class="mini-icon" type="button" data-i18n-title="clearReplyTitle" title="Очистить">✕</button>
+        </div>
+      </div>
+      <textarea id="replyInput" rows="4" data-i18n-placeholder="replyPlaceholder" placeholder="Вставьте ответ ИИ (Ctrl+V разберётся сразу)..."></textarea>
+    </div>
+
+    <div id="opsSummaryBar" class="row-between ops-bar hidden">
+      <label class="check-label small">
+        <input id="chkAllOps" type="checkbox" checked>
+        <span data-i18n="allOps">Все</span>
+      </label>
+      <div class="row-tight">
+        <button id="btnCopyFixPrompt" class="btn-sm hidden" type="button" data-i18n="fixPromptBtn" data-i18n-title="fixPromptTitle" title="Скопировать короткий промпт для ИИ со списком сбойных файлов">📋 Исправить ошибки</button>
+        <button id="btnApplyOps" class="primary btn-sm" type="button" disabled data-i18n-title="applyBtnTitle" title="Записать выбранные изменения в папку проекта">✅ Применить (0)</button>
+        <button id="btnUndo" class="danger btn-sm" type="button" disabled data-i18n-title="undoBtnTitle" title="Откатить последнее применение изменений">↩ Откат (0)</button>
+      </div>
+    </div>
+
+    <div id="opsList" class="ops-list"></div>
+  </section>
+
+  <!-- SETTINGS VIEW -->
+  <section id="tabSettings" class="content hidden">
+    <div class="row-between">
+      <strong data-i18n="settingsTitle">⚙ Настройки расширения</strong>
+      <button id="btnCloseSettings" class="btn-sm" type="button" data-i18n="backBtn" data-i18n-title="backBtnTitle" title="Вернуться назад">← Назад</button>
+    </div>
+
+    <div class="card">
+      <div class="row-between">
+        <div class="row-tight">
+          <span class="muted small" data-i18n="themeLabel">Тема</span>
+          <button id="themeAuto" class="pill active" type="button" data-i18n="themeAuto" data-i18n-title="themeAutoTitle" title="Следовать теме системы / браузера">Авто</button>
+          <button id="themeLight" class="pill" type="button" data-i18n="themeLight" data-i18n-title="themeLightTitle" title="Светлая тема">☀</button>
+          <button id="themeDark" class="pill" type="button" data-i18n="themeDark" data-i18n-title="themeDarkTitle" title="Тёмная тема">🌙</button>
+        </div>
+        <div class="row-tight">
+          <span class="muted small" data-i18n="langLabel">Язык</span>
+          <button id="langRu" class="pill active" type="button" data-i18n-title="langRuTitle" title="Русский интерфейс и промпты">RU</button>
+          <button id="langEn" class="pill" type="button" data-i18n-title="langEnTitle" title="English UI and prompts">EN</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <strong data-i18n="defaultsTitle">Умолчания для новых проектов и сброса</strong>
+      <div class="row-nowrap">
+        <button id="gSize500" class="size-btn active" type="button" data-i18n="size500" data-i18n-title="size500Title" title="500 КБ по умолчанию">500К</button>
+        <button id="gSize750" class="size-btn" type="button" data-i18n="size750" data-i18n-title="size750Title" title="750 КБ по умолчанию">750К</button>
+        <button id="gSize1024" class="size-btn" type="button" data-i18n="size1024" data-i18n-title="size1024Title" title="1 МБ по умолчанию">1М</button>
+        <label class="check-label small nowrap" data-i18n-title="compressTitle" title="Сжимать пробелы и лишние пустые строки по умолчанию">
+          <input id="gChkCompress" type="checkbox">
+          <span data-i18n="compress">Сжать</span>
+        </label>
+      </div>
+      <label class="check-label small" data-i18n-title="redactSecretsTitle" title="Заменять найденные API-ключи, токены и приватные ключи внутри кода на [REDACTED] перед упаковкой">
+        <input id="gChkRedactSecrets" type="checkbox" checked>
+        <span data-i18n="redactSecrets">Автомаскировать секреты [REDACTED]</span>
+      </label>
+      <div class="preset-grid">
+        <label class="check-label"><input id="gPresetBuildDirs" type="checkbox" checked><span data-i18n="presetBuildDirs">Папки сборки</span></label>
+        <label class="check-label"><input id="gPresetLockfiles" type="checkbox" checked><span data-i18n="presetLockfiles">Lock-файлы</span></label>
+        <label class="check-label"><input id="gPresetLogs" type="checkbox" checked><span data-i18n="presetLogs">Логи</span></label>
+        <label class="check-label"><input id="gPresetTests" type="checkbox"><span data-i18n="presetTests">Тесты</span></label>
+        <label class="check-label"><input id="gPresetDocs" type="checkbox"><span data-i18n="presetDocs">Доки</span></label>
+        <label class="check-label"><input id="gPresetGitignore" type="checkbox" checked><span>.gitignore</span></label>
+      </div>
+      <div class="row-nowrap">
+        <input id="gCustomRuleInput" type="text" data-i18n-placeholder="rulePlaceholder" placeholder="папка/, *.ext или маска (Enter)">
+        <button id="gBtnAddRule" type="button" data-i18n-title="addGlobalRuleTitle" title="Добавить правило по умолчанию">+</button>
+      </div>
+      <div id="gCustomRulesList" class="chip-list"></div>
+      <div class="row-tight">
+        <button id="btnSaveGlobalSettings" class="primary btn-sm" type="button" data-i18n="saveGlobalBtn" data-i18n-title="saveGlobalTitle" title="Сохранить глобальные настройки по умолчанию">💾 Сохранить</button>
+        <button id="btnResetGlobalSettings" class="btn-sm" type="button" data-i18n="resetGlobalBtn" data-i18n-title="resetGlobalTitle" title="Вернуть глобальные настройки к заводским значениям">♻ К заводским</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row-between">
+        <div class="row-tight">
+          <strong data-i18n="logsTitle">Логи работы и ошибок</strong>
+          <span id="logsCountBadge" class="ver-badge">0</span>
+        </div>
+        <span id="logDirLabel" class="muted small">Downloads/ai-pack/logs/</span>
+      </div>
+      <div class="row-tight">
+        <button id="btnChooseLogDir" class="btn-sm" type="button" data-i18n="logDirBtn" data-i18n-title="logDirBtnTitle" title="Выбрать локальную папку для автоматической записи файлов .log">📁 Папка</button>
+        <button id="btnDownloadLogs" class="btn-sm" type="button" data-i18n="logDownloadBtn" data-i18n-title="logDownloadTitle" title="Сохранить лог в Downloads/ai-pack/logs/">⬇ .log</button>
+        <button id="btnOpenLogsFolder" class="btn-sm" type="button" disabled data-i18n-title="logOpenFolderTitle" title="Открыть папку логов в проводнике">📂</button>
+        <button id="btnCopyLogs" class="btn-sm" type="button" data-i18n-title="logCopyTitle" title="Скопировать логи в буфер обмена">📋</button>
+        <button id="btnClearLogs" class="btn-sm ml-auto" type="button" data-i18n-title="logClearTitle" title="Очистить логи">✕</button>
+      </div>
+      <pre id="logsView" class="logs-view"></pre>
+    </div>
+
+    <div class="card">
+      <strong data-i18n="resetProjCardTitle">Сброс текущего проекта</strong>
+      <div id="settingsCurrentProjLabel" class="muted small">Проект не выбран</div>
+      <div class="muted small" data-i18n="resetProjCardDesc">Вернёт фильтры, правила и галочки только этого проекта к умолчаниям (сам проект останется в списке).</div>
+      <button id="btnSettingsResetProject" class="btn-block" type="button" disabled data-i18n="resetProjectBtn" data-i18n-title="resetProjectTitle" title="Сбросить фильтры и галочки только для выбранного проекта">♻ Сбросить исключения проекта</button>
+    </div>
+
+    <div class="card card-danger">
+      <strong data-i18n="resetExtCardTitle">Сброс всего расширения</strong>
+      <div class="muted small" data-i18n="resetExtCardDesc">Удалит все проекты, их исключения и глобальные настройки. Файлы на диске не пострадают.</div>
+      <button id="btnSettingsFactoryReset" class="danger btn-block" type="button" data-i18n="resetExtBtn" data-i18n-title="resetExtTitle" title="Удалить все проекты и настройки расширения (файлы на диске не пострадают)">⚠ Сбросить всё расширение</button>
+    </div>
+  </section>
+
+  <!-- Preview / Full Diff modal -->
+  <div id="previewModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal">
+      <div class="modal-head">
+        <span id="previewTitle" class="mono"></span>
+        <div class="row-tight">
+          <span id="previewMeta" class="muted small"></span>
+          <button id="btnPreviewClose" class="btn-sm" type="button" data-i18n="closeModalBtn" data-i18n-title="closeModalTitle" title="Закрыть окно просмотра (Esc)">Закрыть</button>
+        </div>
+      </div>
+      <div id="previewBody" class="preview-body"></div>
+    </div>
+  </div>
+
+  <script src="packer-core.js"></script>
+  <script src="i18n.js"></script>
+  <script src="ext-storage.js"></script>
+  <script src="sidepanel.js"></script>
+</body>
+</html>
