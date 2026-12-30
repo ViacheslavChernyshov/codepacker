@@ -102,9 +102,9 @@ Pack local project folders into plain-text chunks for AI web chats and safely ap
 ### Privacy Policy URL
 After enabling GitHub Pages (`Settings → Pages → main /docs`), paste:
 ```
-https://<YOUR_GITHUB_USERNAME>.github.io/<YOUR_REPO_NAME>/privacy.html
+https://viacheslavchernyshov.github.io/ai-project-packer/privacy.html
 ```
-*(Fallback raw GitHub URL: `https://github.com/<YOUR_GITHUB_USERNAME>/<YOUR_REPO_NAME>/blob/main/PRIVACY.md`)*
+*(Fallback raw GitHub URL: `https://github.com/ViacheslavChernyshov/ai-project-packer/blob/main/PRIVACY.md`)*
 
 ---
 
@@ -123,8 +123,8 @@ AI Project Packer runs 100% locally with no login, backend, or paid tier require
 
 ## 5. Launch Checklist
 
-1. Push this `extension/` folder as a public GitHub repository (e.g. `ai-project-packer`).
-2. Update the placeholder `https://github.com/OWNER/REPO` link in `docs/index.html` to your real repo URL, then enable **Settings → Pages → Branch: `main`, Folder: `/docs`**.
+1. Public GitHub repository: `https://github.com/ViacheslavChernyshov/ai-project-packer`.
+2. GitHub Pages enabled (**Settings → Pages → Branch: `main`, Folder: `/docs`**) → `https://viacheslavchernyshov.github.io/ai-project-packer/privacy.html`.
 3. Create/sign in to the Chrome Web Store Developer account (requires Google 2FA and a one-time `$5` registration fee).
 4. Upload `dist/ai-project-packer-v2.4.4.zip` (exactly 13 runtime files, built by `node build-release.js`).
 5. Fill in Store Listing, upload `store-assets/*.png`, complete Privacy Practices from Section 3, and click **Submit for Review**.
