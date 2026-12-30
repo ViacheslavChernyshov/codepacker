@@ -1,22 +1,24 @@
 <!doctype html>
-<html lang="ru">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>AI Project Packer</title>
+  <title>CodePacker</title>
   <link rel="stylesheet" href="sidepanel.css">
 </head>
 <body>
   <header class="app-header">
     <div class="brand-row">
       <div class="row-tight">
-        <strong class="brand-title">AI Project Packer</strong>
+        <img class="brand-icon" src="icons/icon32.png" alt="">
+        <strong class="brand-title">CodePacker</strong>
         <span id="versionBadge" class="ver-badge">v…</span>
-        <span id="fullModeLabel" class="muted small full-only" data-i18n="fullModeLabel">Настройка файлов</span>
+        <span id="fullModeLabel" class="muted small full-only" data-i18n="fullModeLabel">File setup</span>
       </div>
       <div class="row-tight">
-        <button id="btnOpenFull" class="btn-sm side-only" type="button" disabled data-i18n="openFull" data-i18n-title="openFullTitle" title="Настроить файлы и исключения проекта на весь экран">⤢ Файлы</button>
-        <button id="btnOpenSettings" class="btn-sm" type="button" data-i18n-title="openSettingsTitle" title="Настройки расширения и сброс">⚙</button>
+        <button id="btnOpenFull" class="btn-sm side-only nowrap" type="button" disabled data-i18n="openFull" data-i18n-title="openFullTitle" title="Configure project files and exclusions in full screen">⤢ Files</button>
+        <button id="btnOpenHelp" class="btn-sm" type="button" data-i18n-title="helpBtnTitle" title="Guide, use cases &amp; best practices">?</button>
+        <button id="btnOpenSettings" class="btn-sm" type="button" data-i18n-title="openSettingsTitle" title="Extension settings and reset">⚙</button>
         <button id="btnDiscardChanges" class="btn-sm full-only hidden" type="button" data-i18n="discard" data-i18n-title="discardTitle" title="Отменить несохранённые изменения">Отменить</button>
         <button id="btnSaveFull" class="btn-sm full-only" type="button" data-i18n="save" data-i18n-title="saveTitle" title="Сохранить исключения проекта и сразу обновить боковую панель">💾 Сохранить</button>
         <button id="btnSaveAndClose" class="primary btn-sm full-only" type="button" data-i18n="saveAndClose" data-i18n-title="saveAndCloseTitle" title="Сохранить исключения проекта, обновить панель и закрыть вкладку">💾 Сохранить и закрыть</button>
@@ -225,9 +227,10 @@
           <button id="themeDark" class="pill" type="button" data-i18n="themeDark" data-i18n-title="themeDarkTitle" title="Тёмная тема">🌙</button>
         </div>
         <div class="row-tight">
-          <span class="muted small" data-i18n="langLabel">Язык</span>
-          <button id="langRu" class="pill active" type="button" data-i18n-title="langRuTitle" title="Русский интерфейс и промпты">RU</button>
-          <button id="langEn" class="pill" type="button" data-i18n-title="langEnTitle" title="English UI and prompts">EN</button>
+          <span class="muted small" data-i18n="langLabel">Lang</span>
+          <button id="langEn" class="pill active" type="button" data-i18n-title="langEnTitle" title="English UI and prompts">EN</button>
+          <button id="langUk" class="pill" type="button" data-i18n-title="langUkTitle" title="Ukrainian UI and prompts">UK</button>
+          <button id="langRu" class="pill" type="button" data-i18n-title="langRuTitle" title="Russian UI and prompts">RU</button>
         </div>
       </div>
     </div>
@@ -296,6 +299,56 @@
       <div class="muted small" data-i18n="resetExtCardDesc">Удалит все проекты, их исключения и глобальные настройки. Файлы на диске не пострадают.</div>
       <button id="btnSettingsFactoryReset" class="danger btn-block" type="button" data-i18n="resetExtBtn" data-i18n-title="resetExtTitle" title="Удалить все проекты и настройки расширения (файлы на диске не пострадают)">⚠ Сбросить всё расширение</button>
     </div>
+  </section>
+
+  <!-- HELP / GUIDE VIEW -->
+  <section id="tabHelp" class="content hidden">
+    <div class="row-between">
+      <strong data-i18n="helpTitle">Guide &amp; best practices</strong>
+      <button id="btnCloseHelp" class="btn-sm" type="button" data-i18n="backBtn" data-i18n-title="backBtnTitle" title="Go back">← Back</button>
+    </div>
+
+    <div class="card help-tip">
+      <strong data-i18n="helpQuickTitle">Quick Start (3 steps)</strong>
+      <ol class="help-list">
+        <li data-i18n="helpQuick1">Click + to add a local project folder (stays 100% on your PC).</li>
+        <li data-i18n="helpQuick2">Pack clean .txt parts, attach them to an AI chat, and send Prompt 1 (Plan).</li>
+        <li data-i18n="helpQuick3">After agreeing on the plan, send Prompt 2 / 2b, then paste the reply in "2. To project" and click Apply.</li>
+      </ol>
+    </div>
+
+    <div class="card">
+      <strong data-i18n="helpBestTitle">Best Practices</strong>
+      <ul class="help-list">
+        <li data-i18n="helpBest1">Use the 2-step loop: always ask for a Plan &amp; questions before requesting code edits.</li>
+        <li data-i18n="helpBest2">Add AGENTS.md, CLAUDE.md, or .aipackprompt in the project root — CodePacker appends it automatically.</li>
+        <li data-i18n="helpBest3">For large files or tests containing sample keys, prefer "2b. SEARCH/REPLACE" so [REDACTED] lines are not overwritten.</li>
+        <li data-i18n="helpBest4">Use Δ Chg (delta) on follow-up turns to resend only files changed since the last full pack.</li>
+        <li data-i18n="helpBest5">Use ⤢ Files to exclude heavy dirs (fixtures, migrations, dist) and save clean per-project presets.</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <strong data-i18n="helpUseCasesTitle">Use Cases</strong>
+      <ul class="help-list">
+        <li data-i18n="helpUseCase1">Feature mode: design a change safely across multiple files with full Myers Diff review.</li>
+        <li data-i18n="helpUseCase2">Bug mode: paste an error log or stack trace to locate the root cause before patching.</li>
+        <li data-i18n="helpUseCase3">Review mode: get architecture, security, and bug audits without touching any files.</li>
+        <li data-i18n="helpUseCase4">Self-repair: if a patch hunk fails, click "Fix errors" to send only the failing files back to the AI.</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <strong data-i18n="helpSafetyTitle">Safety &amp; Privacy</strong>
+      <ul class="help-list">
+        <li data-i18n="helpSafety1">100% local: no developer servers, no tracking, no remote code.</li>
+        <li data-i18n="helpSafety2">Secrets (.env, *.key, .git, credentials) and binary/ZIP files are excluded automatically.</li>
+        <li data-i18n="helpSafety3">Conflict guard warns you if files changed on disk between Parse and Apply.</li>
+        <li data-i18n="helpSafety4">Persistent Undo stores up to 5 applied batches in IndexedDB — works even after reopening Chrome.</li>
+      </ul>
+    </div>
+
+    <a class="help-link" href="https://viacheslavchernyshov.github.io/ai-project-packer/" target="_blank" rel="noopener" data-i18n="helpDocsLink">Online docs &amp; Privacy Policy ↗</a>
   </section>
 
   <!-- Preview / Full Diff modal -->

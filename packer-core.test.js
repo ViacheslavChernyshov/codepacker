@@ -101,7 +101,8 @@ assert(bigPacked.parts.some((p) => p.content.includes('line_0_')));
 assert(bigPacked.parts.some((p) => p.content.includes('line_119_')));
 
 // 6. Prompt builders
-assert(core.buildPlanPrompt('Add auth').includes('КОД ПОКА НЕ ПИШИ'));
+assert(core.buildPlanPrompt('Add auth').includes('DO NOT write code yet'));
+assert(core.buildPlanPrompt('Add auth', { lang: 'ru' }).includes('КОД ПОКА НЕ ПИШИ'));
 assert(core.buildFullFilesPrompt('Use JWT').includes('<<<FULL_FILE:'));
 assert(core.buildFullFilesPrompt('Use JWT').includes('Use JWT'));
 assert(core.buildSearchReplacePrompt('Fix typo').includes('<<<<<<< SEARCH'));
@@ -417,13 +418,39 @@ assert.strictEqual(mixedParsed.operations.length, 1);
 assert.strictEqual(mixedParsed.operations[0].path, 'real.js');
 assert.strictEqual(Boolean(mixedParsed.operations[0].fromMarkdownFallback), false);
 
-// i18n RU/EN key parity
+// i18n EN/UK/RU key parity & Ukrainian locale rule
 const i18n = require('./i18n.js');
-const ruKeys = Object.keys(i18n.STRINGS.ru).sort();
 const enKeys = Object.keys(i18n.STRINGS.en).sort();
-assert.deepStrictEqual(ruKeys, enKeys, 'i18n RU and EN keys must match 1:1');
-assert.strictEqual(i18n.t('en', 'deltaBtn', { n: 3 }), 'Δ Changed (3)');
-assert.strictEqual(i18n.t('ru', 'deltaBtn', { n: 3 }), 'Δ Изм. (3)');
+const ukKeys = Object.keys(i18n.STRINGS.uk).sort();
+const ruKeys = Object.keys(i18n.STRINGS.ru).sort();
+assert.deepStrictEqual(enKeys, ukKeys, 'i18n EN and UK keys must match 1:1');
+assert.deepStrictEqual(enKeys, ruKeys, 'i18n EN and RU keys must match 1:1');
+assert.strictEqual(i18n.t('en', 'deltaBtn', { n: 3 }), 'Δ Chg (3)');
+assert.strictEqual(i18n.t('uk', 'deltaBtn', { n: 3 }), 'Δ Зм. (3)');
+assert.strictEqual(i18n.t('ru', 'deltaBtn', { n: 3 }, { language: 'en-US' }), 'Δ Изм. (3)');
+
+assert.strictEqual(i18n.isUkrainianBrowserLocale({ language: 'uk-UA' }), true);
+assert.strictEqual(i18n.isUkrainianBrowserLocale({ language: 'uk' }), true);
+assert.strictEqual(i18n.isUkrainianBrowserLocale({ language: 'en-US' }), false);
+assert.deepStrictEqual(i18n.getAllowedLanguages({ language: 'uk-UA' }), ['en', 'uk']);
+assert.deepStrictEqual(i18n.getAllowedLanguages({ language: 'en-US' }), ['en', 'uk', 'ru']);
+assert.strictEqual(i18n.detectDefaultLang({ language: 'uk-UA' }), 'uk');
+assert.strictEqual(i18n.detectDefaultLang({ language: 'en-GB' }), 'en');
+assert.strictEqual(i18n.detectDefaultLang({ language: 'ru-RU' }), 'ru');
+assert.strictEqual(i18n.detectDefaultLang({ language: 'de-DE' }), 'en');
+assert.strictEqual(i18n.normalizeLang('ru', { language: 'uk-UA' }), 'uk');
+assert.strictEqual(i18n.normalizeLang('ru', { language: 'en-US' }), 'ru');
+
+assert.strictEqual(i18n.localizeReason('Логи', 'en', { language: 'en-US' }), 'Logs');
+assert.strictEqual(i18n.localizeReason('Сборка', 'uk', { language: 'uk-UA' }), 'Збірка');
+assert.strictEqual(i18n.localizeReason('Секрет', 'ru', { language: 'en-US' }), 'Секрет');
+
+// Ukrainian prompt builders
+assert(core.buildPlanPrompt('Баг', { mode: 'bugfix', lang: 'uk', projectRules: 'Use TS' }).includes('першопричину'));
+assert(core.buildPlanPrompt('Ревю', { mode: 'review', lang: 'uk' }).includes('рев’ю'));
+assert(core.buildFullFilesPrompt('Ок', { lang: 'uk' }).includes('План підтверджую.'));
+assert(core.buildSearchReplacePrompt('Ок', { lang: 'uk' }).includes('SEARCH/REPLACE'));
+assert(core.buildFixErrorsPrompt([{ path: 'src/a.js', error: 'err' }], 'uk').includes('перегенеруй'));
 
 // PNG icons exist and have valid PNG signature
 const fs = require('fs');
@@ -434,7 +461,8 @@ for (const sz of [16, 32, 48, 128]) {
 }
 
 const manifest = JSON.parse(fs.readFileSync(pMod.join(__dirname, 'manifest.json'), 'utf8'));
-assert.strictEqual(manifest.version, '2.4.4');
+assert.strictEqual(manifest.name, 'CodePacker — Pack Code for AI Chats');
+assert.strictEqual(manifest.version, '2.5.0');
 assert.strictEqual(manifest.manifest_version, 3);
 assert(manifest.name.length <= 75, 'CWS manifest name must be <= 75 chars');
 assert(manifest.description.length <= 132, 'CWS manifest description must be <= 132 chars');

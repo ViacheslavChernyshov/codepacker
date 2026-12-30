@@ -106,7 +106,7 @@ function main() {
   });
 
   fs.mkdirSync(DIST_DIR, { recursive: true });
-  const outName = `ai-project-packer-v${manifest.version}.zip`;
+  const outName = `codepacker-v${manifest.version}.zip`;
   const outPath = path.join(DIST_DIR, outName);
   const zip = buildZip(entries);
   fs.writeFileSync(outPath, zip);

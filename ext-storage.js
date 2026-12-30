@@ -164,13 +164,14 @@
   }
 
   function getUiPrefs() {
-    const defLang = i18n ? i18n.detectDefaultLang() : 'ru';
+    const defLang = i18n ? i18n.detectDefaultLang() : 'en';
     try {
       const raw = localStorage.getItem(UI_PREFS_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
         const theme = parsed.theme === 'light' || parsed.theme === 'dark' ? parsed.theme : 'auto';
-        const lang = parsed.lang === 'en' || parsed.lang === 'ru' ? parsed.lang : defLang;
+        const rawLang = parsed.lang === 'en' || parsed.lang === 'uk' || parsed.lang === 'ru' ? parsed.lang : defLang;
+        const lang = i18n ? i18n.normalizeLang(rawLang) : rawLang;
         return { theme, lang };
       }
     } catch (_) {}
@@ -179,9 +180,10 @@
 
   function saveUiPrefs(partial) {
     const cur = getUiPrefs();
+    const candidateLang = partial && (partial.lang === 'en' || partial.lang === 'uk' || partial.lang === 'ru') ? partial.lang : cur.lang;
     const next = {
       theme: partial && (partial.theme === 'light' || partial.theme === 'dark' || partial.theme === 'auto') ? partial.theme : cur.theme,
-      lang: partial && (partial.lang === 'en' || partial.lang === 'ru') ? partial.lang : cur.lang
+      lang: i18n ? i18n.normalizeLang(candidateLang) : candidateLang
     };
     try { localStorage.setItem(UI_PREFS_KEY, JSON.stringify(next)); } catch (_) {}
     notifySync('ui-prefs-updated', '');

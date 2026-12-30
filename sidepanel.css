@@ -1,17 +1,20 @@
 :root {
   color-scheme: dark;
-  --bg: #0f1115;
-  --panel: #161a22;
-  --panel-2: #1d2330;
-  --surface-in: #0b0d12;
-  --border: #2a3242;
-  --text: #e6ebf5;
-  --muted: #93a0b8;
-  --accent: #4c8dff;
-  --accent-hover: #3b7ef5;
-  --accent-soft: rgba(76, 141, 255, 0.2);
-  --accent-text: #dce9ff;
-  --dir-text: #cfe0ff;
+  --bg: #0e0d1f;
+  --panel: #15142d;
+  --panel-2: #1e1c3f;
+  --surface-in: #0a0918;
+  --border: #2e2b57;
+  --text: #eef2ff;
+  --muted: #989ec4;
+  --accent: #6366f1;
+  --accent-hover: #4f46e5;
+  --accent-soft: rgba(99, 102, 241, 0.24);
+  --accent-text: #e0e7ff;
+  --spark: #fbbf24;
+  --spark-soft: rgba(251, 191, 36, 0.16);
+  --spark-text: #fde68a;
+  --dir-text: #c7d2fe;
   --ok: #2ecc71;
   --ok-bg: rgba(46, 204, 113, 0.14);
   --ok-text: #bff2d2;
@@ -20,10 +23,10 @@
   --err-text: #ffd0d0;
   --err-border: #7d3636;
   --err-btn-bg: #3a1f24;
-  --warn: #f7b731;
-  --warn-bg: rgba(247, 183, 49, 0.14);
-  --warn-text: #ffe39b;
-  --ln-text: #5f6d85;
+  --warn: #f59e0b;
+  --warn-bg: rgba(245, 158, 11, 0.14);
+  --warn-text: #fde68a;
+  --ln-text: #656a94;
   --add-bg: rgba(46, 204, 113, 0.16);
   --add-text: #b7f5cf;
   --del-bg: rgba(255, 107, 107, 0.16);
@@ -35,18 +38,21 @@
 @media (prefers-color-scheme: light) {
   :root:not([data-theme="dark"]) {
     color-scheme: light;
-    --bg: #f4f6fa;
+    --bg: #f5f7ff;
     --panel: #ffffff;
-    --panel-2: #edf1f7;
-    --surface-in: #f9fafc;
-    --border: #d0d7e2;
-    --text: #1b2430;
-    --muted: #5a677d;
-    --accent: #2563eb;
-    --accent-hover: #1d4ed8;
-    --accent-soft: rgba(37, 99, 235, 0.14);
-    --accent-text: #1e3a8a;
-    --dir-text: #1e3a8a;
+    --panel-2: #edf0fb;
+    --surface-in: #f9faff;
+    --border: #d1d6ee;
+    --text: #1b1d36;
+    --muted: #585e82;
+    --accent: #4f46e5;
+    --accent-hover: #4338ca;
+    --accent-soft: rgba(79, 70, 229, 0.13);
+    --accent-text: #312e81;
+    --spark: #d97706;
+    --spark-soft: rgba(245, 158, 11, 0.14);
+    --spark-text: #92400e;
+    --dir-text: #312e81;
     --ok: #15803d;
     --ok-bg: rgba(21, 128, 61, 0.12);
     --ok-text: #14532d;
@@ -68,18 +74,21 @@
 
 :root[data-theme="light"] {
   color-scheme: light;
-  --bg: #f4f6fa;
+  --bg: #f5f7ff;
   --panel: #ffffff;
-  --panel-2: #edf1f7;
-  --surface-in: #f9fafc;
-  --border: #d0d7e2;
-  --text: #1b2430;
-  --muted: #5a677d;
-  --accent: #2563eb;
-  --accent-hover: #1d4ed8;
-  --accent-soft: rgba(37, 99, 235, 0.14);
-  --accent-text: #1e3a8a;
-  --dir-text: #1e3a8a;
+  --panel-2: #edf0fb;
+  --surface-in: #f9faff;
+  --border: #d1d6ee;
+  --text: #1b1d36;
+  --muted: #585e82;
+  --accent: #4f46e5;
+  --accent-hover: #4338ca;
+  --accent-soft: rgba(79, 70, 229, 0.13);
+  --accent-text: #312e81;
+  --spark: #d97706;
+  --spark-soft: rgba(245, 158, 11, 0.14);
+  --spark-text: #92400e;
+  --dir-text: #312e81;
   --ok: #15803d;
   --ok-bg: rgba(21, 128, 61, 0.12);
   --ok-text: #14532d;
@@ -136,7 +145,22 @@ body.full-mode .side-only { display: none !important; }
   gap: 6px;
 }
 
+.brand-icon {
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+  flex-shrink: 0;
+  display: block;
+}
+
 .brand-title { font-size: 13px; white-space: nowrap; }
+
+#btnGenerateDelta {
+  border-color: var(--spark);
+  background: var(--spark-soft);
+  color: var(--spark-text);
+  font-weight: 600;
+}
 
 .ver-badge {
   font-family: var(--mono);
@@ -199,7 +223,7 @@ body.full-mode .side-only { display: none !important; }
   white-space: nowrap;
 }
 
-.tab-btn.active, #btnOpenSettings.active {
+.tab-btn.active, #btnOpenSettings.active, #btnOpenHelp.active {
   background: var(--accent-soft);
   border-color: var(--accent);
   color: var(--accent-text);
@@ -796,7 +820,39 @@ body.full-mode .file-tree {
   max-height: none;
 }
 
-body.full-mode #tabSettings {
+.help-list {
+  margin: 0;
+  padding-left: 17px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--text);
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+
+.help-tip {
+  border-left: 3px solid var(--spark);
+  padding-left: 8px;
+}
+
+.help-link {
+  display: inline-block;
+  color: var(--accent-text);
+  background: var(--accent-soft);
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  padding: 5px 10px;
+  font-size: 11.5px;
+  font-weight: 600;
+  text-decoration: none;
+  text-align: center;
+}
+
+.help-link:hover { opacity: 0.9; }
+
+body.full-mode #tabSettings,
+body.full-mode #tabHelp {
   flex: 1;
   min-height: 0;
   overflow-y: auto;

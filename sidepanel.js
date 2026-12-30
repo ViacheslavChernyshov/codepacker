@@ -18,6 +18,7 @@
 
   const versionBadge = el('versionBadge');
   const btnOpenFull = el('btnOpenFull');
+  const btnOpenHelp = el('btnOpenHelp');
   const btnOpenSettings = el('btnOpenSettings');
   const btnDiscardChanges = el('btnDiscardChanges');
   const btnSaveFull = el('btnSaveFull');
@@ -45,6 +46,8 @@
   const tabApply = el('tabApply');
   const tabSettings = el('tabSettings');
   const btnCloseSettings = el('btnCloseSettings');
+  const tabHelp = el('tabHelp');
+  const btnCloseHelp = el('btnCloseHelp');
 
   const filtersPanel = el('filtersPanel');
   const presetBuildDirs = el('presetBuildDirs');
@@ -116,8 +119,9 @@
   const themeAuto = el('themeAuto');
   const themeLight = el('themeLight');
   const themeDark = el('themeDark');
-  const langRu = el('langRu');
   const langEn = el('langEn');
+  const langUk = el('langUk');
+  const langRu = el('langRu');
 
   const gSize500 = el('gSize500');
   const gSize750 = el('gSize750');
@@ -184,6 +188,7 @@
     undoStack: [],
     activeTab: 'chat',
     settingsOpen: false,
+    helpOpen: false,
     sideTreeOpen: false,
     globalDraft: null
   };
@@ -227,10 +232,13 @@
   function applyLanguage(lang) {
     state.uiPrefs.lang = i18n.normalizeLang(lang);
     i18n.applyDomTranslations(document, state.uiPrefs.lang);
-    langRu.classList.toggle('active', state.uiPrefs.lang === 'ru');
     langEn.classList.toggle('active', state.uiPrefs.lang === 'en');
+    langUk.classList.toggle('active', state.uiPrefs.lang === 'uk');
+    langRu.classList.toggle('active', state.uiPrefs.lang === 'ru');
+    langRu.classList.toggle('hidden', i18n.isUkrainianBrowserLocale());
     applyPromptModeUI();
     renderProjectSelect();
+    renderFileTree();
     updateStats();
     updateExpandButtonLabel();
     updateApplyControls();
@@ -286,28 +294,32 @@
   function syncLayoutVisibility() {
     const hasProj = Boolean(state.activeProject);
     const inSettings = state.settingsOpen;
+    const inHelp = state.helpOpen;
+    const inOverlay = inSettings || inHelp;
 
-    emptyView.classList.toggle('hidden', inSettings || hasProj);
+    emptyView.classList.toggle('hidden', inOverlay || hasProj);
     tabSettings.classList.toggle('hidden', !inSettings);
+    tabHelp.classList.toggle('hidden', !inHelp);
     btnOpenSettings.classList.toggle('active', inSettings);
+    btnOpenHelp.classList.toggle('active', inHelp);
 
     if (isFullMode) {
       mainTabs.classList.add('hidden');
       tabApply.classList.add('hidden');
-      tabChat.classList.toggle('hidden', inSettings || !hasProj);
-      filtersPanel.classList.toggle('hidden', inSettings || !hasProj);
-      treePanel.classList.toggle('hidden', inSettings || !hasProj);
+      tabChat.classList.toggle('hidden', inOverlay || !hasProj);
+      filtersPanel.classList.toggle('hidden', inOverlay || !hasProj);
+      treePanel.classList.toggle('hidden', inOverlay || !hasProj);
       btnDiscardChanges.classList.toggle('hidden', !state.dirty || !hasProj);
       btnSaveFull.textContent = state.dirty ? `${tr('save')} *` : tr('save');
       btnSaveFull.disabled = !hasProj;
       btnSaveAndClose.textContent = state.dirty ? `${tr('saveAndClose')} *` : tr('saveAndClose');
       btnSaveAndClose.disabled = !hasProj;
     } else {
-      mainTabs.classList.toggle('hidden', !hasProj);
-      tabChat.classList.toggle('hidden', inSettings || !hasProj || state.activeTab !== 'chat');
-      tabApply.classList.toggle('hidden', inSettings || !hasProj || state.activeTab !== 'apply');
-      tabBtnChat.classList.toggle('active', !inSettings && state.activeTab === 'chat');
-      tabBtnApply.classList.toggle('active', !inSettings && state.activeTab === 'apply');
+      mainTabs.classList.toggle('hidden', inOverlay || !hasProj);
+      tabChat.classList.toggle('hidden', inOverlay || !hasProj || state.activeTab !== 'chat');
+      tabApply.classList.toggle('hidden', inOverlay || !hasProj || state.activeTab !== 'apply');
+      tabBtnChat.classList.toggle('active', !inOverlay && state.activeTab === 'chat');
+      tabBtnApply.classList.toggle('active', !inOverlay && state.activeTab === 'apply');
       treePanel.classList.toggle('hidden', !state.sideTreeOpen);
       btnToggleSideTree.textContent = state.sideTreeOpen ? tr('filesToggleHide') : tr('filesToggleShow');
     }
@@ -437,6 +449,7 @@
 
   function switchTab(name) {
     state.settingsOpen = false;
+    state.helpOpen = false;
     state.activeTab = name;
     syncLayoutVisibility();
   }
@@ -459,12 +472,24 @@
     state.globalDraft = core.cloneGlobalSettings(store.getGlobalSettings());
     renderGlobalSettingsControls();
     renderLogsView();
+    state.helpOpen = false;
     state.settingsOpen = true;
+    syncLayoutVisibility();
+  }
+
+  function openHelp() {
+    state.settingsOpen = false;
+    state.helpOpen = true;
     syncLayoutVisibility();
   }
 
   tabBtnChat.addEventListener('click', () => switchTab('chat'));
   tabBtnApply.addEventListener('click', () => switchTab('apply'));
+  btnOpenHelp.addEventListener('click', () => {
+    if (state.helpOpen) { state.helpOpen = false; syncLayoutVisibility(); }
+    else openHelp();
+  });
+  btnCloseHelp.addEventListener('click', () => { state.helpOpen = false; syncLayoutVisibility(); });
   btnOpenSettings.addEventListener('click', () => {
     if (state.settingsOpen) { state.settingsOpen = false; syncLayoutVisibility(); }
     else openSettings();
@@ -768,6 +793,7 @@
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
     if (!previewModal.classList.contains('hidden')) previewModal.classList.add('hidden');
+    else if (state.helpOpen) { state.helpOpen = false; syncLayoutVisibility(); }
     else if (state.settingsOpen) { state.settingsOpen = false; syncLayoutVisibility(); }
   });
 
@@ -894,7 +920,8 @@
       const f = state.fileMap.get(p);
       if (f) bytes += f.size;
     }
-    const toks = core.estimateTokens(bytes).toLocaleString(state.uiPrefs.lang === 'en' ? 'en-US' : 'ru-RU');
+    const locale = state.uiPrefs.lang === 'en' ? 'en-US' : (state.uiPrefs.lang === 'uk' ? 'uk-UA' : 'ru-RU');
+    const toks = core.estimateTokens(bytes).toLocaleString(locale);
     const txt = tr('statsFormat', { sel: sel.size, total, size: core.formatSize(bytes), toks });
     packStats.textContent = txt;
     treeStats.textContent = txt;
@@ -995,8 +1022,8 @@
     row.appendChild(name);
 
     const badgeText = f.hardBlocked
-      ? (f.reason || 'Bin')
-      : (!isSel ? (f.defaultExcluded ? f.reason : (state.uiPrefs.lang === 'en' ? 'Manual' : 'Вручную')) : '');
+      ? i18n.localizeReason(f.reason || 'Bin', state.uiPrefs.lang)
+      : (!isSel ? (f.defaultExcluded ? i18n.localizeReason(f.reason, state.uiPrefs.lang) : tr('reasonManual')) : '');
     if (badgeText) {
       const b = document.createElement('span');
       b.className = f.hardBlocked ? 'reason-badge hard' : 'reason-badge soft';
@@ -1014,7 +1041,7 @@
       pv.type = 'button';
       pv.className = 'mini-icon';
       pv.textContent = '👁';
-      pv.title = state.uiPrefs.lang === 'en' ? 'Preview file' : 'Просмотреть файл';
+      pv.title = tr('previewFileTitle');
       pv.addEventListener('click', () => openPreview(f));
       row.appendChild(pv);
     }
@@ -1102,7 +1129,7 @@
         exclDirBtn.type = 'button';
         exclDirBtn.className = 'mini-icon';
         exclDirBtn.textContent = '🚫';
-        exclDirBtn.title = state.uiPrefs.lang === 'en' ? `Exclude folder "${dir.path}/"` : `Исключить папку «${dir.path}/» правилом`;
+        exclDirBtn.title = tr('excludeDirTitle', { dir: dir.path });
         exclDirBtn.addEventListener('click', async () => {
           if (!state.activeProject.filterConfig.customDirs.includes(dir.path)) {
             state.activeProject.filterConfig.customDirs.push(dir.path);
@@ -1382,6 +1409,7 @@
         try {
           if (p.handle && await p.handle.isSameEntry(handle)) {
             state.settingsOpen = false;
+            state.helpOpen = false;
             await selectProject(p.id);
             setStatus(tr('statusAlreadyExists', { name: p.name }), 'ok');
             return;
@@ -1392,6 +1420,7 @@
       await store.putProject(proj);
       state.projects.push(proj);
       state.settingsOpen = false;
+      state.helpOpen = false;
       logEvent('INFO', 'project.add', proj.name);
       store.notifySync('project-added', proj.id);
       await selectProject(proj.id);
@@ -1520,6 +1549,7 @@
     state.projects = [];
     state.globalDraft = core.cloneGlobalSettings(core.DEFAULT_GLOBAL_SETTINGS);
     state.settingsOpen = false;
+    state.helpOpen = false;
     renderGlobalSettingsControls();
     renderLogsView();
     await selectProject('');
@@ -1544,8 +1574,9 @@
     state.uiPrefs = store.saveUiPrefs({ lang });
     applyLanguage(state.uiPrefs.lang);
   }
-  langRu.addEventListener('click', () => setLang('ru'));
   langEn.addEventListener('click', () => setLang('en'));
+  langUk.addEventListener('click', () => setLang('uk'));
+  langRu.addEventListener('click', () => setLang('ru'));
 
   // --- Prompt mode pills ---
   function setPromptMode(mode) {
@@ -2193,6 +2224,7 @@
       state.projects = [];
       state.globalDraft = core.cloneGlobalSettings(core.DEFAULT_GLOBAL_SETTINGS);
       state.settingsOpen = false;
+      state.helpOpen = false;
       state.uiPrefs = store.getUiPrefs();
       applyTheme(state.uiPrefs.theme);
       applyLanguage(state.uiPrefs.lang);

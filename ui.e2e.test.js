@@ -50,6 +50,12 @@ function buildHarnessScript() {
   const VFS_META_KEY = '__e2e_vfs_meta_v1';
   const PERM_KEY = '__e2e_perm_v1';
 
+  const e2eNavLang = new URLSearchParams(location.search).get('e2eNavLang');
+  if (e2eNavLang) {
+    Object.defineProperty(navigator, 'language', { configurable: true, get: () => e2eNavLang });
+    Object.defineProperty(navigator, 'languages', { configurable: true, get: () => [e2eNavLang] });
+  }
+
   const DEFAULT_VFS = {
     'IDE': {
       'AGENTS.md': 'Use strict mode and zero dependencies.\\n',
@@ -466,21 +472,73 @@ async function screenshot(cdp, sessionId, name) {
 
 async function runAudit(cdp, sessionId, label) {
   const audit = await evalJs(cdp, sessionId, `(() => {
-    const overflow = document.documentElement.scrollWidth > window.innerWidth + 1;
+    const iw = window.innerWidth;
+    const sw = document.documentElement.scrollWidth;
+    const overflow = sw > iw + 1;
     const missingTitles = [];
+    const clipped = [];
+    const overlaps = [];
+
+    const isVis = (el) => {
+      if (!el) return false;
+      const st = getComputedStyle(el);
+      if (el.classList.contains('hidden') || st.display === 'none' || st.visibility === 'hidden') return false;
+      if (el.offsetParent === null) return false;
+      const r = el.getBoundingClientRect();
+      return r.width > 0 && r.height > 0;
+    };
+
+    const rectsOverlap = (a, b) => (
+      a.left < b.right - 1 && a.right > b.left + 1 && a.top < b.bottom - 1 && a.bottom > b.top + 1
+    );
+
     for (const btn of document.querySelectorAll('button')) {
-      const style = getComputedStyle(btn);
-      if (btn.classList.contains('hidden') || style.display === 'none' || style.visibility === 'hidden') continue;
-      if (btn.offsetParent === null) continue;
+      if (!isVis(btn)) continue;
       if (!(btn.getAttribute('title') || '').trim()) {
         missingTitles.push(btn.id || btn.textContent.trim().slice(0, 24));
       }
+      const r = btn.getBoundingClientRect();
+      if (r.left < -1 || r.right > iw + 1) {
+        clipped.push((btn.id || btn.textContent.trim().slice(0, 20)) + '@' + Math.round(r.left) + '..' + Math.round(r.right));
+      }
     }
-    return { innerWidth: window.innerWidth, scrollWidth: document.documentElement.scrollWidth, overflow, missingTitles };
+
+    for (const sel of document.querySelectorAll('select')) {
+      if (!isVis(sel)) continue;
+      const r = sel.getBoundingClientRect();
+      if (r.left < -1 || r.right > iw + 1) clipped.push((sel.id || 'select') + '@' + Math.round(r.left) + '..' + Math.round(r.right));
+    }
+
+    const brandBtns = [...document.querySelectorAll('.brand-row button')].filter(isVis);
+    for (let i = 0; i < brandBtns.length; i++) {
+      for (let j = i + 1; j < brandBtns.length; j++) {
+        if (rectsOverlap(brandBtns[i].getBoundingClientRect(), brandBtns[j].getBoundingClientRect())) {
+          overlaps.push('brand:' + (brandBtns[i].id || i) + '<>' + (brandBtns[j].id || j));
+        }
+      }
+    }
+
+    for (const row of document.querySelectorAll('.row-nowrap')) {
+      if (!isVis(row)) continue;
+      const kids = [...row.children].filter(isVis);
+      for (let i = 0; i < kids.length; i++) {
+        const ra = kids[i].getBoundingClientRect();
+        if (ra.right > iw + 1) clipped.push('row:' + (kids[i].id || kids[i].tagName) + '@' + Math.round(ra.right));
+        for (let j = i + 1; j < kids.length; j++) {
+          if (rectsOverlap(ra, kids[j].getBoundingClientRect())) {
+            overlaps.push('row:' + (kids[i].id || i) + '<>' + (kids[j].id || j));
+          }
+        }
+      }
+    }
+
+    return { innerWidth: iw, scrollWidth: sw, overflow, missingTitles, clipped, overlaps };
   })()`);
-  log(`AUDIT [${label}]: w=${audit.innerWidth} sw=${audit.scrollWidth} overflow=${audit.overflow} missingTitles=[${audit.missingTitles.join(', ')}]`);
+  log(`AUDIT [${label}]: w=${audit.innerWidth} sw=${audit.scrollWidth} overflow=${audit.overflow} missingTitles=[${audit.missingTitles.join(', ')}] clipped=[${audit.clipped.join(', ')}] overlaps=[${audit.overlaps.join(', ')}]`);
   assert.strictEqual(audit.overflow, false, `Horizontal overflow on ${label}`);
   assert.deepStrictEqual(audit.missingTitles, [], `Buttons missing title on ${label}: ${audit.missingTitles.join(', ')}`);
+  assert.deepStrictEqual(audit.clipped, [], `Clipped controls on ${label}: ${audit.clipped.join(', ')}`);
+  assert.deepStrictEqual(audit.overlaps, [], `Overlapping controls on ${label}: ${audit.overlaps.join(', ')}`);
 }
 
 async function main() {
@@ -524,11 +582,11 @@ async function main() {
       return { targetId, sessionId };
     }
 
-    // 1. Empty state + dynamic version check
-    const panel = await openPage(`${baseUrl}/sidepanel.html`, 380, 850);
+    // 1. Empty state + dynamic version check (pin en-US browser locale so RU switcher tests run deterministically even on uk-UA hosts)
+    const panel = await openPage(`${baseUrl}/sidepanel.html?e2eNavLang=en-US`, 380, 850);
     await waitFor(cdp, panel.sessionId, `document.getElementById('versionBadge').textContent === 'v${EXPECTED_VERSION}' && !document.getElementById('emptyView').classList.contains('hidden')`);
-    // Force RU first so RU assertions are deterministic regardless of OS locale
-    await evalJs(cdp, panel.sessionId, `window.PackerStorage.saveUiPrefs({ lang: 'ru', theme: 'dark' }); true`);
+    // Force RU via real settings UI so RU assertions are deterministic regardless of OS locale
+    await evalJs(cdp, panel.sessionId, `document.getElementById('btnOpenSettings').click(); document.getElementById('langRu').click(); document.getElementById('themeDark').click(); document.getElementById('btnCloseSettings').click(); true`);
     await new Promise((r) => setTimeout(r, 100));
     await runAudit(cdp, panel.sessionId, 'panel-empty');
     await screenshot(cdp, panel.sessionId, 'e2e-empty.png');
@@ -691,9 +749,17 @@ async function main() {
     await evalJs(cdp, panel.sessionId, `document.getElementById('btnClearReply').click(); true`);
     log('PASS 9: Myers diff modal, conflict guard, persistent Undo, Fix prompt, MD fallback');
 
-    // 10. Settings: Light theme + EN locale screenshots + audit + logs + resets
+    // 10. Settings: Light theme + EN locale screenshots + audit + logs + resets + Help guide
+    await evalJs(cdp, panel.sessionId, `document.getElementById('btnOpenHelp').click(); true`);
+    await waitFor(cdp, panel.sessionId, `!document.getElementById('tabHelp').classList.contains('hidden')`);
+    await runAudit(cdp, panel.sessionId, 'panel-help-ru');
+    await evalJs(cdp, panel.sessionId, `document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); true`);
+    await waitFor(cdp, panel.sessionId, `document.getElementById('tabHelp').classList.contains('hidden')`);
+
     await evalJs(cdp, panel.sessionId, `document.getElementById('btnOpenSettings').click(); true`);
     await waitFor(cdp, panel.sessionId, `!document.getElementById('tabSettings').classList.contains('hidden')`);
+    const langOrder = await evalJs(cdp, panel.sessionId, `[...document.querySelectorAll('#langEn,#langUk,#langRu')].map(b => b.id)`);
+    assert.deepStrictEqual(langOrder, ['langEn', 'langUk', 'langRu'], 'Language buttons must be ordered EN -> UK -> RU');
     await evalJs(cdp, panel.sessionId, `document.getElementById('themeLight').click(); document.getElementById('langEn').click(); true`);
     await new Promise((r) => setTimeout(r, 120));
     await runAudit(cdp, panel.sessionId, 'panel-settings-light-en');
@@ -712,7 +778,68 @@ async function main() {
     await waitFor(cdp, panel.sessionId, `window.__E2E__.readDiskFile('IDE', '.aipackignore') === undefined`);
     await evalJs(cdp, panel.sessionId, `window.__E2E__.confirmQueue = [true]; document.getElementById('btnSettingsFactoryReset').click(); true`);
     await waitFor(cdp, panel.sessionId, `!document.getElementById('emptyView').classList.contains('hidden')`);
-    log('PASS 10: Themes, EN/RU, global settings, logs, project/factory reset');
+    log('PASS 10: Help guide, themes, EN/UK/RU order, global settings, logs, project/factory reset');
+
+    // 11. 3-Language Visual & Layout QA at narrow 360px side panel + 1280px full-screen
+    // Re-add IDE project, pack, modify 1 file so Δ button is visible
+    await evalJs(cdp, panel.sessionId, `window.__E2E__.nextPickerRoot = 'IDE'; document.getElementById('btnEmptyAddProject').click(); true`);
+    await waitFor(cdp, panel.sessionId, `document.getElementById('projectSelect').options.length === 1 && !document.getElementById('packStats').textContent.startsWith('0/0')`);
+    await evalJs(cdp, panel.sessionId, `document.getElementById('btnGenerateParts').click(); true`);
+    await waitFor(cdp, panel.sessionId, `document.getElementById('partsList').children.length === 1`);
+    await evalJs(cdp, panel.sessionId, `window.__E2E__.addDiskFile('IDE', 'fresh.js', 'const v2 = 2;\\n'); document.getElementById('btnRescan').click(); true`);
+    await waitFor(cdp, panel.sessionId, `!document.getElementById('btnGenerateDelta').classList.contains('hidden')`);
+    await cdp.send('Emulation.setDeviceMetricsOverride', { width: 360, height: 760, deviceScaleFactor: 1, mobile: false }, panel.sessionId);
+
+    // EN (360px)
+    await evalJs(cdp, panel.sessionId, `document.getElementById('btnOpenSettings').click(); document.getElementById('langEn').click(); document.getElementById('themeDark').click(); document.getElementById('btnCloseSettings').click(); document.getElementById('tabBtnChat').click(); document.getElementById('btnDismissStatus').click(); true`);
+    await new Promise((r) => setTimeout(r, 120));
+    await runAudit(cdp, panel.sessionId, 'qa-en-chat-360');
+    await screenshot(cdp, panel.sessionId, 'qa-en-chat.png');
+    await evalJs(cdp, panel.sessionId, `document.getElementById('btnOpenHelp').click(); true`);
+    await waitFor(cdp, panel.sessionId, `!document.getElementById('tabHelp').classList.contains('hidden')`);
+    await runAudit(cdp, panel.sessionId, 'qa-en-help-360');
+    await screenshot(cdp, panel.sessionId, 'qa-en-help.png');
+    await evalJs(cdp, panel.sessionId, `document.getElementById('btnCloseHelp').click(); true`);
+
+    // RU (360px) - non-UK locale shows RU button last
+    await evalJs(cdp, panel.sessionId, `document.getElementById('btnOpenSettings').click(); document.getElementById('langRu').click(); document.getElementById('themeDark').click(); document.getElementById('btnCloseSettings').click(); document.getElementById('tabBtnChat').click(); true`);
+    await new Promise((r) => setTimeout(r, 120));
+    await runAudit(cdp, panel.sessionId, 'qa-ru-chat-360');
+    await screenshot(cdp, panel.sessionId, 'qa-ru-chat.png');
+
+    // Full-screen EN (1280px)
+    const qaFull = await openPage(`${baseUrl}/sidepanel.html?full=1&e2eNavLang=en-US`, 1280, 720);
+    await waitFor(cdp, qaFull.sessionId, `document.getElementById('projectSelect').options.length === 1 && document.querySelectorAll('#fileTree .tree-row').length > 2`);
+    await evalJs(cdp, qaFull.sessionId, `document.getElementById('btnOpenSettings').click(); document.getElementById('langEn').click(); document.getElementById('themeDark').click(); document.getElementById('btnCloseSettings').click(); true`);
+    await new Promise((r) => setTimeout(r, 150));
+    await runAudit(cdp, qaFull.sessionId, 'qa-en-fullscreen');
+    await screenshot(cdp, qaFull.sessionId, 'qa-en-fullscreen.png');
+    await cdp.send('Target.closeTarget', { targetId: qaFull.targetId });
+
+    // UK with simulated browser locale uk-UA -> auto-selects UK and HIDES RU button!
+    await evalJs(cdp, panel.sessionId, `localStorage.removeItem('aipack_ui_prefs_v1'); true`);
+    const ukPanel = await openPage(`${baseUrl}/sidepanel.html?e2eNavLang=uk-UA`, 360, 760);
+    await waitFor(cdp, ukPanel.sessionId, `document.getElementById('projectSelect').options.length === 1 && document.documentElement.lang === 'uk' && !document.getElementById('btnGenerateParts').disabled`);
+    await evalJs(cdp, ukPanel.sessionId, `document.getElementById('btnGenerateParts').click(); true`);
+    await waitFor(cdp, ukPanel.sessionId, `document.getElementById('partsList').children.length === 1`);
+    await evalJs(cdp, ukPanel.sessionId, `document.getElementById('btnDismissStatus').click(); true`);
+    await runAudit(cdp, ukPanel.sessionId, 'qa-uk-chat-360');
+    await screenshot(cdp, ukPanel.sessionId, 'qa-uk-chat.png');
+
+    await evalJs(cdp, ukPanel.sessionId, `document.getElementById('btnOpenSettings').click(); true`);
+    await waitFor(cdp, ukPanel.sessionId, `!document.getElementById('tabSettings').classList.contains('hidden')`);
+    const ruHiddenForUk = await evalJs(cdp, ukPanel.sessionId, `document.getElementById('langRu').classList.contains('hidden')`);
+    assert.strictEqual(ruHiddenForUk, true, 'RU language button must be HIDDEN when browser locale is Ukrainian (uk-UA)');
+    await runAudit(cdp, ukPanel.sessionId, 'qa-uk-settings-360');
+    await screenshot(cdp, ukPanel.sessionId, 'qa-uk-settings-no-ru.png');
+
+    await evalJs(cdp, ukPanel.sessionId, `document.getElementById('btnOpenHelp').click(); true`);
+    await waitFor(cdp, ukPanel.sessionId, `!document.getElementById('tabHelp').classList.contains('hidden')`);
+    await runAudit(cdp, ukPanel.sessionId, 'qa-uk-help-360');
+    await screenshot(cdp, ukPanel.sessionId, 'qa-uk-help.png');
+    await cdp.send('Target.closeTarget', { targetId: ukPanel.targetId });
+
+    log('PASS 11: 3-language visual & layout QA (EN/UK/RU at 360px + uk-UA hides RU)');
 
     assert.strictEqual(pageErrors.length, 0, `Page exceptions: ${pageErrors.join(' | ')}`);
     assert.strictEqual(consoleErrors.length, 0, `Console errors: ${consoleErrors.join(' | ')}`);

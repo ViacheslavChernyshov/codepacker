@@ -3,28 +3,28 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>AI Project Packer — Chrome Extension</title>
+  <title>CodePacker — Pack Code for AI Chats</title>
   <link rel="icon" href="./icon128.png">
   <style>
     :root {
       color-scheme: light dark;
-      --bg: #0b1120;
-      --surface: #111827;
-      --text: #f1f5f9;
-      --muted: #94a3b8;
-      --border: #1e293b;
-      --accent: #38bdf8;
-      --accent2: #a855f7;
+      --bg: #0e0d1f;
+      --surface: #15142d;
+      --text: #eef2ff;
+      --muted: #989ec4;
+      --border: #2e2b57;
+      --accent: #818cf8;
+      --spark: #fbbf24;
     }
     @media (prefers-color-scheme: light) {
       :root {
-        --bg: #f8fafc;
+        --bg: #f5f7ff;
         --surface: #ffffff;
-        --text: #0f172a;
-        --muted: #475569;
-        --border: #e2e8f0;
-        --accent: #2563eb;
-        --accent2: #7c3aed;
+        --text: #1b1d36;
+        --muted: #585e82;
+        --border: #d1d6ee;
+        --accent: #4f46e5;
+        --spark: #d97706;
       }
     }
     * { box-sizing: border-box; }
@@ -50,6 +50,7 @@
       border: 1px solid var(--border);
       color: var(--accent);
     }
+    .pill.spark { color: var(--spark); }
     .grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
@@ -77,7 +78,7 @@
       background: var(--surface);
     }
     .btn.primary {
-      background: linear-gradient(135deg, #2563eb, #7c3aed);
+      background: linear-gradient(135deg, #4f46e5, #6366f1);
       border-color: transparent;
       color: #ffffff;
     }
@@ -101,15 +102,16 @@
 <body>
   <div class="wrap">
     <section class="hero">
-      <img src="./icon128.png" alt="AI Project Packer icon">
+      <img src="./icon128.png" alt="CodePacker icon">
       <div>
-        <h1>AI Project Packer</h1>
+        <h1>CodePacker</h1>
         <p>Pack local project folders into plain-text parts for AI web chats and safely apply returned code edits back to disk — 100% locally in Chrome.</p>
         <div class="pills">
           <span class="pill">Manifest V3</span>
           <span class="pill">100% Local</span>
-          <span class="pill">Secret Redaction</span>
+          <span class="pill spark">✦ Secret Redaction</span>
           <span class="pill">Myers Diff + Undo</span>
+          <span class="pill">EN · UK · RU</span>
         </div>
       </div>
     </section>
@@ -124,8 +126,8 @@
         <p>Never sends data to developer servers. Automatically skips <code>.env</code>, keys, <code>.git</code>, binaries, and redacts detected tokens with <code>[REDACTED]</code>.</p>
       </div>
       <div class="card">
-        <h2>One-Click Attach</h2>
-        <p>Attach parts directly or drag-and-drop into AI web chats, paired with ready-made Feature, Bugfix, and Review prompts (RU / EN).</p>
+        <h2>One-Click Attach &amp; Guide</h2>
+        <p>Attach parts directly or drag-and-drop into AI web chats, paired with Feature, Bug, and Review prompts plus a built-in <code>?</code> Guide (EN / UK / RU).</p>
       </div>
       <div class="card">
         <h2>Safe Apply &amp; Undo</h2>
@@ -144,7 +146,7 @@
     </p>
 
     <footer>
-      <span>AI Project Packer · Open Source (MIT)</span>
+      <span>CodePacker · Open Source (MIT)</span>
       <a href="./privacy.html">Privacy Policy</a>
     </footer>
   </div>

@@ -1,8 +1,8 @@
-# Privacy Policy — AI Project Packer
+# Privacy Policy — CodePacker
 
-**Last updated:** December 29, 2026
+**Last updated:** December 30, 2026
 
-AI Project Packer operates **100% locally** inside your Chrome browser. It has **no developer servers**, **no analytics**, **no telemetry**, **no advertisements**, and **does not sell, transfer, or collect user data**.
+CodePacker operates **100% locally** inside your Chrome browser. It has **no developer servers**, **no analytics**, **no telemetry**, **no advertisements**, and **does not sell, transfer, or collect user data**.
 
 ## Data Stored Locally
 
@@ -31,4 +31,4 @@ You can clear all stored projects, rules, undo history, and logs at any time ins
 
 ## Contact
 
-For privacy questions or bug reports, open an issue in this GitHub repository or use the developer contact email shown on the AI Project Packer Chrome Web Store listing.
+For privacy questions or bug reports, open an issue in this GitHub repository or use the developer contact email shown on the CodePacker Chrome Web Store listing.

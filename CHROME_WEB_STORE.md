@@ -1,4 +1,4 @@
-# Chrome Web Store Submission Guide — AI Project Packer (`v2.4.4`)
+# Chrome Web Store Submission Guide — CodePacker (`v2.5.0`)
 
 Ready-to-paste copy and checklist for the [Chrome Web Store Developer Dashboard](https://chrome.google.com/webstore/devconsole).
 
@@ -6,18 +6,18 @@ Ready-to-paste copy and checklist for the [Chrome Web Store Developer Dashboard]
 
 ## 1. Store Listing
 
-- **Title (Name):** `AI Project Packer`
+- **Title (Name):** `CodePacker — Pack Code for AI Chats`
 - **Summary (124 / 132 chars — matches `manifest.json`):**
   ```
   Pack local projects into plain-text parts for AI web chats and safely apply returned code edits back to your project folder.
   ```
 - **Category:** `Developer Tools`
-- **Primary Language:** `English` *(optional localization: `Russian`)*
+- **Primary Language:** `English` *(optional localizations: `Ukrainian`, `Russian`)*
 
 ### Detailed Description (English)
 
 ```
-AI Project Packer turns any local project folder into clean, AI-ready plain-text bundles right inside Chrome's Side Panel — and safely applies AI-returned code edits back to disk with full Myers diff preview and persistent multi-step Undo.
+CodePacker turns any local project folder into clean, AI-ready plain-text bundles right inside Chrome's Side Panel — and safely applies AI-returned code edits back to disk with full Myers diff preview and persistent multi-step Undo.
 
 100% local. Zero backend servers. No tracking or telemetry.
 
@@ -27,34 +27,14 @@ KEY FEATURES
 • Smart exclusion rules — toggle presets for build directories, lockfiles, logs, tests, docs, and .gitignore, plus custom glob patterns and a full-screen file configurator with folder sizes.
 • Security & secret redaction — automatically excludes .env, private keys, credentials, .git, and binaries; scans source text and redacts detected API keys, JWTs, private key blocks, and DB URI passwords as [REDACTED] before bundling.
 • One-click Attach & Drag-and-Drop — works on Gemini, Google AI Studio, ChatGPT, Claude, and DeepSeek.
-• Structured prompt modes — Feature, Bugfix, and Review prompts with automatic AGENTS.md / CLAUDE.md / .aipackprompt inclusion (EN & RU).
+• Structured prompt modes & built-in Guide (?) — Feature, Bug, and Review modes with automatic AGENTS.md / CLAUDE.md / .aipackprompt inclusion, plus in-app quick-start tips, use cases, and best practices.
 • Safe apply back to disk — parses <<<FULL_FILE:>>>, SEARCH/REPLACE, DELETE, RENAME, and safe Markdown fallback (unchecked by default).
 • Myers Line Diff & persistent Undo — inspect inline or full-screen diffs, catch on-disk conflicts before overwriting, auto-generate fix prompts for failed hunks, and undo up to 5 applied batches even after reloading the panel.
-• Themes & Localization — Auto / Light / Dark themes and full English / Russian UI.
+• Themes & Localization — Auto / Light / Dark themes and EN / UK / RU interface + prompts (auto-detected from browser locale).
 • Built-in diagnostics — view, copy, download, or write logs to a chosen local folder.
 
 PRIVACY
 All processing happens locally in your browser using the File System Access API and IndexedDB. Your code is only sent to an AI chat when you explicitly click Attach, drag-and-drop a generated part, or paste a prompt yourself.
-```
-
-### Detailed Description (Russian — optional)
-
-```
-AI Project Packer превращает любую локальную папку проекта в аккуратные текстовые части прямо в боковой панели Chrome — и безопасно применяет правки от ИИ обратно на диск с просмотром Myers diff и постоянным многошаговым откатом (Undo).
-
-100% локально. Без серверов разработчика, аналитики и телеметрии.
-
-ОСНОВНЫЕ ВОЗМОЖНОСТИ
-• Строго текстовые части (500 КБ / 750 КБ / 1 МБ) — чистые .txt файлы с PROJECT INDEX (без ZIP).
-• Дельта-сборка (Δ) — после первой сборки пересобирает только изменённые файлы.
-• Гибкая фильтрация — пресеты (папки сборки, lock-файлы, логи, тесты, доки, .gitignore), свои правила и полноэкранный конфигуратор с весом папок.
-• Защита секретов — автоматически исключает .env, приватные ключи, credentials, .git и бинарники; маскирует найденные ключи, токены, JWT и пароли в DB URI как [REDACTED].
-• Прикрепление в 1 клик и Drag-and-Drop — работает в Gemini, Google AI Studio, ChatGPT, Claude и DeepSeek.
-• Режимы промптов — Фича, Ошибка и Ревью с автоподхватом AGENTS.md / CLAUDE.md / .aipackprompt (RU / EN).
-• Безопасное применение — поддержка <<<FULL_FILE:>>>, SEARCH/REPLACE, DELETE, RENAME и безопасный Markdown fallback (снят с галочки по умолчанию).
-• Myers Diff и постоянный Undo — встроенный и модальный diff, защита от перезаписи конфликтующих файлов, автопромпт на исправление ошибок и до 5 шагов отката в IndexedDB.
-• Темы и языки — Авто / Светлая / Тёмная темы, RU / EN интерфейс и промпты.
-• Встроенные логи — просмотр, копирование, скачивание и запись в локальную папку.
 ```
 
 ---
@@ -100,7 +80,6 @@ Pack local project folders into plain-text chunks for AI web chats and safely ap
 - Check all 3 certification checkboxes (data not sold, not used for unrelated purposes, not used for creditworthiness/lending).
 
 ### Privacy Policy URL
-After enabling GitHub Pages (`Settings → Pages → main /docs`), paste:
 ```
 https://viacheslavchernyshov.github.io/ai-project-packer/privacy.html
 ```
@@ -111,9 +90,9 @@ https://viacheslavchernyshov.github.io/ai-project-packer/privacy.html
 ## 4. Reviewer Test Notes
 
 ```
-AI Project Packer runs 100% locally with no login, backend, or paid tier required.
+CodePacker runs 100% locally with no login, backend, or paid tier required.
 
-1. Click the toolbar icon to open the Side Panel.
+1. Click the toolbar icon to open the Side Panel (click "?" at any time for the built-in guide).
 2. Click "+" to pick any small local folder containing text/source files (e.g. .js, .md, .json).
 3. Click "Pack" to build plain-text .txt parts (secret files like .env and binaries are automatically skipped; inline tokens are redacted as [REDACTED]).
 4. Open a supported AI chat tab (e.g. gemini.google.com) and click "All" (Attach) to inject the .txt part, or switch to the "2. To project" tab and click "Paste" / press Ctrl+V with a <<<FULL_FILE: path>>>...<<<END_FILE>>> block to preview Myers Diff and apply or undo changes.
@@ -126,5 +105,5 @@ AI Project Packer runs 100% locally with no login, backend, or paid tier require
 1. Public GitHub repository: `https://github.com/ViacheslavChernyshov/ai-project-packer`.
 2. GitHub Pages enabled (**Settings → Pages → Branch: `main`, Folder: `/docs`**) → `https://viacheslavchernyshov.github.io/ai-project-packer/privacy.html`.
 3. Create/sign in to the Chrome Web Store Developer account (requires Google 2FA and a one-time `$5` registration fee).
-4. Upload `dist/ai-project-packer-v2.4.4.zip` (exactly 13 runtime files, built by `node build-release.js`).
+4. Upload `dist/codepacker-v2.5.0.zip` (exactly 13 runtime files, built by `node build-release.js`).
 5. Fill in Store Listing, upload `store-assets/*.png`, complete Privacy Practices from Section 3, and click **Submit for Review**.

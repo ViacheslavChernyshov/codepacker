@@ -714,17 +714,22 @@
     return { parts, totalBytes, totalFiles: prepared.length, skippedBinary, redactedCount, redactedFiles };
   }
 
+  function normPromptLang(lang) {
+    return lang === 'uk' ? 'uk' : (lang === 'ru' ? 'ru' : 'en');
+  }
+
   function formatProjectRulesBlock(projectRules, lang) {
     const clean = typeof projectRules === 'string' ? projectRules.trim() : '';
     if (!clean) return '';
     const trimmed = clean.length > 6000 ? `${clean.slice(0, 6000)}\n...` : clean;
-    return lang === 'en'
-      ? `Project rules / conventions:\n${trimmed}\n\n`
-      : `Правила и соглашения проекта:\n${trimmed}\n\n`;
+    const l = normPromptLang(lang);
+    if (l === 'uk') return `Правила та угоди проєкту:\n${trimmed}\n\n`;
+    if (l === 'ru') return `Правила и соглашения проекта:\n${trimmed}\n\n`;
+    return `Project rules / conventions:\n${trimmed}\n\n`;
   }
 
   function buildPlanPrompt(task, options = {}) {
-    const lang = options.lang === 'en' ? 'en' : 'ru';
+    const lang = normPromptLang(options.lang);
     const mode = options.mode === 'bugfix' || options.mode === 'review' ? options.mode : 'feature';
     const rulesBlock = formatProjectRulesBlock(options.projectRules, lang);
 
@@ -773,6 +778,51 @@
       ].join('\n');
     }
 
+    if (lang === 'uk') {
+      const cleanTask = (task || '').trim() || (mode === 'review'
+        ? '(проведи код-рев’ю: баги, безпека, спрощення архітектури)'
+        : '(задача не вказана — стисло опиши архітектуру проєкту й запропонуй покращення)');
+      if (mode === 'review') {
+        return [
+          'Я прикріпив файли проєкту (part1, part2, ...). У файлі part1 є загальний індекс PROJECT INDEX.',
+          '',
+          rulesBlock + 'Запит на рев’ю / запитання:',
+          cleanTask,
+          '',
+          'Інструкція (файли поки НЕ переписуй):',
+          '1. Уважно вивчи релевантний код.',
+          '2. Вкажи конкретні баги, ризики безпеки, крайні випадки та покращення з точними шляхами файлів.',
+          '3. Відповідай стисло й по суті; чекай підтвердження перед правками коду.'
+        ].join('\n');
+      }
+      if (mode === 'bugfix') {
+        return [
+          'Я прикріпив файли проєкту (part1, part2, ...). У файлі part1 є загальний індекс PROJECT INDEX.',
+          '',
+          rulesBlock + 'Опис помилки / лог / стектрейс:',
+          cleanTask,
+          '',
+          'Інструкція (КОД ПОКИ НЕ ПИШИ):',
+          '1. Знайди першопричину помилки у файлах проєкту (вкажи точні шляхи та функції).',
+          '2. Якщо бракує даних — постав нумерований список конкретних запитань.',
+          '3. Інакше склади мінімальний план виправлення: які файли та як зміняться.',
+          '4. Зупинись і дочекайся мого підтвердження.'
+        ].join('\n');
+      }
+      return [
+        'Я прикріпив файли проєкту (part1, part2, ...). У файлі part1 є загальний індекс PROJECT INDEX.',
+        '',
+        rulesBlock + 'Задача:',
+        cleanTask,
+        '',
+        'Інструкція (важливо — КОД ПОКИ НЕ ПИШИ):',
+        '1. Уважно вивчи релевантні файли проєкту.',
+        '2. Якщо тобі чогось бракує або є неоднозначності — постав нумерований список конкретних запитань.',
+        '3. Якщо все зрозуміло — склади конкретний план змін: які файли буде змінено, створено, перейменовано чи видалено та що саме зміниться.',
+        '4. Після плану або запитань зупинись і дочекайся мого підтвердження.'
+      ].join('\n');
+    }
+
     const cleanTask = (task || '').trim() || (mode === 'review'
       ? '(проведи код-ревью: баги, безопасность, упрощение архитектуры)'
       : '(задача не указана — опиши кратко архитектуру проекта и предложи улучшения)');
@@ -818,7 +868,7 @@
   }
 
   function buildFullFilesPrompt(extraNote = '', options = {}) {
-    const lang = options.lang === 'en' ? 'en' : 'ru';
+    const lang = normPromptLang(options.lang);
     const rulesBlock = formatProjectRulesBlock(options.projectRules, lang);
     if (lang === 'en') {
       const parts = ['Plan approved. Implement the changes.'];
@@ -844,6 +894,34 @@
         '- NEVER truncate code with comments like "// ... rest of file" or "# ... unchanged".',
         '- Do not touch unrelated files.',
         '- Use exact relative paths from PROJECT INDEX.'
+      );
+      return parts.join('\n');
+    }
+
+    if (lang === 'uk') {
+      const parts = ['План підтверджую. Реалізуй зміни.'];
+      if (rulesBlock) parts.push('', rulesBlock.trimEnd());
+      if (extraNote && extraNote.trim()) {
+        parts.push('', 'Уточнення / відповіді на запитання:', extraNote.trim());
+      }
+      parts.push(
+        '',
+        'Формат відповіді — СУВОРО за шаблоном (поверни ЛИШЕ змінені або нові файли, але ПОВНІСТЮ):',
+        '',
+        '<<<FULL_FILE: path/to/file.ext>>>',
+        'ПОВНИЙ вміст файлу від першого до останнього рядка',
+        '<<<END_FILE>>>',
+        '',
+        'Для видалення файлу:',
+        '<<<DELETE_FILE: path/to/file.ext>>>',
+        '',
+        'Для перейменування файлу (можна разом із <<<FULL_FILE: new/path.ext>>>):',
+        '<<<RENAME_FILE: old/path.ext -> new/path.ext>>>',
+        '',
+        'Критичні правила:',
+        '- НІКОЛИ не скорочуй код коментарями на кшталт "// ... решта коду", "# ... unchanged", "/* ... */".',
+        '- Не чіпай файли, які не стосуються задачі.',
+        '- Використовуй точні відносні шляхи з PROJECT INDEX.'
       );
       return parts.join('\n');
     }
@@ -876,7 +954,7 @@
   }
 
   function buildSearchReplacePrompt(extraNote = '', options = {}) {
-    const lang = options.lang === 'en' ? 'en' : 'ru';
+    const lang = normPromptLang(options.lang);
     const rulesBlock = formatProjectRulesBlock(options.projectRules, lang);
     if (lang === 'en') {
       const parts = ['Plan approved. Implement the changes in compact SEARCH/REPLACE format.'];
@@ -897,6 +975,29 @@
         'Leave SEARCH empty for a new file.',
         'Delete: DELETE: path/to/file.ext',
         'Rename: RENAME: old/path.ext -> new/path.ext'
+      );
+      return parts.join('\n');
+    }
+
+    if (lang === 'uk') {
+      const parts = ['План підтверджую. Реалізуй зміни в компактному форматі SEARCH/REPLACE.'];
+      if (rulesBlock) parts.push('', rulesBlock.trimEnd());
+      if (extraNote && extraNote.trim()) {
+        parts.push('', 'Уточнення / відповіді на запитання:', extraNote.trim());
+      }
+      parts.push(
+        '',
+        'Формат відповіді (поверни ЛИШЕ потрібні правки, без зайвого тексту):',
+        'FILE: path/to/file.ext',
+        '<<<<<<< SEARCH',
+        'точні рядки з файлу (3-5 рядків контексту)',
+        '=======',
+        'нові рядки',
+        '>>>>>>> REPLACE',
+        '',
+        'Для нового файлу залиш SEARCH порожнім.',
+        'Для видалення: DELETE: path/to/file.ext',
+        'Для перейменування: RENAME: old/path.ext -> new/path.ext'
       );
       return parts.join('\n');
     }
@@ -923,35 +1024,41 @@
     return parts.join('\n');
   }
 
-  function buildFixErrorsPrompt(failedItems, lang = 'ru') {
+  function buildFixErrorsPrompt(failedItems, lang = 'en') {
+    const l = normPromptLang(lang);
     const items = Array.isArray(failedItems) ? failedItems : [];
-    const lines = lang === 'en'
-      ? [
-        'Some edits from your previous reply could not be applied cleanly:',
-        ''
-      ]
-      : [
-        'Часть правок из предыдущего ответа не удалось корректно применить:',
-        ''
-      ];
+    const lines = l === 'uk'
+      ? ['Частину правок із попередньої відповіді не вдалося коректно застосувати:', '']
+      : (l === 'ru'
+        ? ['Часть правок из предыдущего ответа не удалось корректно применить:', '']
+        : ['Some edits from your previous reply could not be applied cleanly:', '']);
+    const fallbackReason = l === 'uk' ? 'Ризик обрізки коду' : (l === 'ru' ? 'Риск обрезки кода' : 'Risk of truncation');
     for (const item of items) {
-      const reason = item.error || (Array.isArray(item.riskReasons) && item.riskReasons.join('; ')) || (lang === 'en' ? 'Risk of truncation' : 'Риск обрезки кода');
+      const reason = item.error || (Array.isArray(item.riskReasons) && item.riskReasons.join('; ')) || fallbackReason;
       lines.push(`- ${item.path}: ${reason}`);
     }
-    if (lang === 'en') {
+    if (l === 'uk') {
       lines.push(
         '',
-        'Please regenerate ONLY the files listed above in FULL using this exact template (no truncation):',
+        'Будь ласка, перегенеруй ЛИШЕ перелічені вище файли ПОВНІСТЮ суворо за шаблоном (без скорочень):',
         '<<<FULL_FILE: path/to/file.ext>>>',
-        'FULL file contents',
+        'ПОВНИЙ вміст файлу',
         '<<<END_FILE>>>'
       );
-    } else {
+    } else if (l === 'ru') {
       lines.push(
         '',
         'Пожалуйста, перегенерируй ТОЛЬКО перечисленные выше файлы ЦЕЛИКОМ строго по шаблону (без сокращений):',
         '<<<FULL_FILE: path/to/file.ext>>>',
         'ПОЛНОЕ содержимое файла',
+        '<<<END_FILE>>>'
+      );
+    } else {
+      lines.push(
+        '',
+        'Please regenerate ONLY the files listed above in FULL using this exact template (no truncation):',
+        '<<<FULL_FILE: path/to/file.ext>>>',
+        'FULL file contents',
         '<<<END_FILE>>>'
       );
     }
