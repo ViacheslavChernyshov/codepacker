@@ -1,4 +1,4 @@
-# Chrome Web Store Submission Guide — CodePacker (`v2.6.0`)
+# Chrome Web Store Submission Guide — CodePacker (`v2.6.1`)
 
 Ready-to-paste copy and checklist for the [Chrome Web Store Developer Dashboard](https://chrome.google.com/webstore/devconsole).
 
@@ -86,9 +86,9 @@ Pack local project folders into plain-text chunks for AI web chats and safely ap
 
 ### Privacy Policy URL
 ```
-https://viacheslavchernyshov.github.io/ai-project-packer/privacy.html
+https://viacheslavchernyshov.github.io/codepacker/privacy.html
 ```
-*(Fallback raw GitHub URL: `https://github.com/ViacheslavChernyshov/ai-project-packer/blob/main/PRIVACY.md`)*
+*(Fallback raw GitHub URL: `https://github.com/ViacheslavChernyshov/codepacker/blob/main/PRIVACY.md`)*
 
 ---
 
@@ -115,8 +115,8 @@ CodePacker runs 100% locally with no login, backend, or paid tier required.
 
 ## 5. Launch Checklist
 
-1. Public GitHub repository: `https://github.com/ViacheslavChernyshov/ai-project-packer`.
-2. GitHub Pages enabled (**Settings → Pages → Branch: `main`, Folder: `/docs`**) → `https://viacheslavchernyshov.github.io/ai-project-packer/privacy.html`.
+1. Public GitHub repository: `https://github.com/ViacheslavChernyshov/codepacker`.
+2. GitHub Pages enabled (**Settings → Pages → Branch: `main`, Folder: `/docs`**) → `https://viacheslavchernyshov.github.io/codepacker/privacy.html`.
 3. Create/sign in to the Chrome Web Store Developer account (requires Google 2FA and a one-time `$5` registration fee).
-4. Upload `dist/codepacker-v2.6.0.zip` (exactly 16 runtime files, including `_locales/{en,uk,ru}/messages.json`, built by `node build-release.js`).
+4. Upload `dist/codepacker-v2.6.1.zip` (exactly 16 runtime files, including `_locales/{en,uk,ru}/messages.json`, built by `node build-release.js`).
 5. Fill in Store Listing, upload `store-assets/*.png`, complete Privacy Practices from Section 3, and click **Submit for Review**.

@@ -35,7 +35,7 @@ CodePacker runs **100% locally** inside Chrome:
 - Zero developer servers, zero analytics, zero telemetry, zero remote code.
 - Only accesses folders you explicitly pick via the File System Access API.
 - Never reads chat history, account credentials, or unrelated websites.
-- See the full [Privacy Policy](PRIVACY.md) or [online version](https://viacheslavchernyshov.github.io/ai-project-packer/privacy.html).
+- See the full [Privacy Policy](PRIVACY.md) or [online version](https://viacheslavchernyshov.github.io/codepacker/privacy.html).
 
 ## Install
 

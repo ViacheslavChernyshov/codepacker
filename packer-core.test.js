@@ -536,7 +536,7 @@ assert.strictEqual(manifest.name, '__MSG_extName__');
 assert.strictEqual(manifest.description, '__MSG_extDesc__');
 assert.strictEqual(manifest.action.default_title, '__MSG_actionTitle__');
 assert.strictEqual(manifest.default_locale, 'en');
-assert.strictEqual(manifest.version, '2.6.0');
+assert.strictEqual(manifest.version, '2.6.1');
 assert.strictEqual(manifest.manifest_version, 3);
 assert.strictEqual(manifest.minimum_chrome_version, '116');
 assert(Array.isArray(manifest.permissions) && manifest.permissions.includes('clipboardRead'), 'manifest must declare clipboardRead');
