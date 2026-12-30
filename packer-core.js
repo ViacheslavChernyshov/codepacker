@@ -129,6 +129,32 @@
     };
   }
 
+  function normalizeFocusSets(raw) {
+    if (!Array.isArray(raw)) return [];
+    const out = [];
+    const seenNames = new Set();
+    for (let i = 0; i < raw.length && out.length < 20; i++) {
+      const item = raw[i];
+      if (!item || typeof item !== 'object') continue;
+      const name = typeof item.name === 'string' ? item.name.trim().slice(0, 40) : '';
+      if (!name) continue;
+      const nameKey = name.toLowerCase();
+      if (seenNames.has(nameKey)) continue;
+      seenNames.add(nameKey);
+      const rawPaths = Array.isArray(item.paths) ? item.paths : [];
+      const pathSet = new Set();
+      for (const p of rawPaths) {
+        const norm = normalizeRelPath(p);
+        if (norm && !isHardSecret(norm)) pathSet.add(norm);
+      }
+      const id = typeof item.id === 'string' && item.id.trim()
+        ? item.id.trim()
+        : `fs-${i}-${nameKey.replace(/[^a-z0-9а-яёіїєґ]+/gi, '-')}`;
+      out.push({ id, name, paths: Array.from(pathSet).sort() });
+    }
+    return out;
+  }
+
   function applyDefaultSettingsToProject(projectRecord, globalSettings) {
     const defaults = cloneGlobalSettings(globalSettings);
     projectRecord.filterConfig = cloneFilterConfig(defaults.filterConfig);
@@ -136,6 +162,7 @@
     projectRecord.compressText = defaults.compressText;
     projectRecord.manualExcluded = [];
     projectRecord.manualIncluded = [];
+    projectRecord.focusSets = [];
     return projectRecord;
   }
 
@@ -964,13 +991,15 @@
       }
       parts.push(
         '',
-        'Reply format (return ONLY required edits):',
+        'Reply format (wrap ALL edits inside a single ```text ... ``` block so Markdown renders them cleanly):',
+        '```text',
         'FILE: path/to/file.ext',
         '<<<<<<< SEARCH',
         'exact lines from file (3-5 lines of context)',
         '=======',
         'new lines',
         '>>>>>>> REPLACE',
+        '```',
         '',
         'Leave SEARCH empty for a new file.',
         'Delete: DELETE: path/to/file.ext',
@@ -987,13 +1016,15 @@
       }
       parts.push(
         '',
-        'Формат відповіді (поверни ЛИШЕ потрібні правки, без зайвого тексту):',
+        'Формат відповіді (обгорни ВСІ правки в один блок ```text ... ```, без зайвого тексту):',
+        '```text',
         'FILE: path/to/file.ext',
         '<<<<<<< SEARCH',
         'точні рядки з файлу (3-5 рядків контексту)',
         '=======',
         'нові рядки',
         '>>>>>>> REPLACE',
+        '```',
         '',
         'Для нового файлу залиш SEARCH порожнім.',
         'Для видалення: DELETE: path/to/file.ext',
@@ -1009,13 +1040,15 @@
     }
     parts.push(
       '',
-      'Формат ответа (верни ТОЛЬКО нужные правки, без лишнего текста):',
+      'Формат ответа (оберни ВСЕ правки в один блок ```text ... ```, без лишнего текста):',
+      '```text',
       'FILE: path/to/file.ext',
       '<<<<<<< SEARCH',
       'точные строки из файла (3-5 строк контекста)',
       '=======',
       'новые строки',
       '>>>>>>> REPLACE',
+      '```',
       '',
       'Для нового файла оставь SEARCH пустым.',
       'Для удаления: DELETE: path/to/file.ext',
@@ -1134,7 +1167,33 @@
     let currentFileNorm = null;
     let currentInvalid = false;
     let inFence = false;
-    let fenceAfterFile = false;
+    let fenceLen = 0;
+    let inPatchFence = false;
+
+    function isPatchFence(startIdx, fLen, fLang, hasCurrentFile) {
+      if (hasCurrentFile) return true;
+      const closeRe = new RegExp(`^` + '`'.repeat(fLen) + '`*\\s*$');
+      let firstNonEmpty = '';
+      let hasFileDir = false;
+      let hasSearchOpen = false;
+      for (let k = startIdx + 1; k < lines.length; k++) {
+        const t = lines[k].trim();
+        if (closeRe.test(t)) break;
+        if (!t) continue;
+        if (!firstNonEmpty) firstNonEmpty = t;
+        if (/^<{5,20}\s*SEARCH\s*$/.test(t)) hasSearchOpen = true;
+        const fd = parseDirectivePath(lines[k], 'FILE');
+        if (fd !== null && (fd.wasQuoted || !/\s/.test(fd.rawPath))) hasFileDir = true;
+      }
+      if (hasFileDir && hasSearchOpen) return true;
+      const plainLang = fLang === '' || /^(?:text|txt|diff|patch)$/i.test(fLang);
+      if (plainLang && firstNonEmpty) {
+        if (parseDirectivePath(firstNonEmpty, 'FILE') !== null) return true;
+        if (parseDirectivePath(firstNonEmpty, 'DELETE') !== null) return true;
+        if (parseDirectivePath(firstNonEmpty, 'RENAME') !== null) return true;
+      }
+      return false;
+    }
 
     function markConflict(normPath, a, b) {
       if (!conflicted.has(normPath)) {
@@ -1308,18 +1367,26 @@
         continue;
       }
 
-      if (/^```/.test(trimmed)) {
+      const fenceMatch = trimmed.match(/^(`{3,})\s*([\w+-]*)\s*$/);
+      if (fenceMatch) {
         if (!inFence) {
+          const fl = fenceMatch[1].length;
+          const lang = fenceMatch[2] || '';
           inFence = true;
-          fenceAfterFile = Boolean(currentFileRaw);
-        } else {
-          inFence = false;
-          fenceAfterFile = false;
+          fenceLen = fl;
+          inPatchFence = isPatchFence(i, fl, lang, Boolean(currentFileRaw));
+          i++;
+          continue;
         }
-        i++;
-        continue;
+        if (fenceMatch[1].length >= fenceLen && fenceMatch[2] === '') {
+          inFence = false;
+          inPatchFence = false;
+          fenceLen = 0;
+          i++;
+          continue;
+        }
       }
-      if (inFence && !fenceAfterFile) {
+      if (inFence && !inPatchFence) {
         i++;
         continue;
       }
@@ -1815,6 +1882,7 @@
     cloneFilterConfig,
     DEFAULT_GLOBAL_SETTINGS,
     cloneGlobalSettings,
+    normalizeFocusSets,
     applyDefaultSettingsToProject,
     normalizeRelPath,
     sanitizeProjectName,

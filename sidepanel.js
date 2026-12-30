@@ -71,6 +71,7 @@
   const chkCompress = el('chkCompress');
   const btnGenerateParts = el('btnGenerateParts');
   const btnGenerateDelta = el('btnGenerateDelta');
+  const quickFocusBar = el('quickFocusBar');
   const partsArea = el('partsArea');
   const partsSummary = el('partsSummary');
   const partsStaleBadge = el('partsStaleBadge');
@@ -85,6 +86,13 @@
   const filterIncluded = el('filterIncluded');
   const filterExcluded = el('filterExcluded');
   const filterHeavy = el('filterHeavy');
+  const focusSetSelect = el('focusSetSelect');
+  const btnToggleFocusSave = el('btnToggleFocusSave');
+  const btnDeleteFocusSet = el('btnDeleteFocusSet');
+  const focusSaveRow = el('focusSaveRow');
+  const focusNameInput = el('focusNameInput');
+  const btnConfirmFocusSave = el('btnConfirmFocusSave');
+  const btnCancelFocusSave = el('btnCancelFocusSave');
   const fileFilterInput = el('fileFilterInput');
   const btnSelectVisible = el('btnSelectVisible');
   const btnClearFiles = el('btnClearFiles');
@@ -190,6 +198,7 @@
     settingsOpen: false,
     helpOpen: false,
     sideTreeOpen: false,
+    activeFocusSetId: '',
     globalDraft: null
   };
 
@@ -238,6 +247,7 @@
     langRu.classList.toggle('hidden', i18n.isUkrainianBrowserLocale());
     applyPromptModeUI();
     renderProjectSelect();
+    renderFocusSets();
     renderFileTree();
     updateStats();
     updateExpandButtonLabel();
@@ -434,6 +444,7 @@
     state.activeProject.compressText = Boolean(updated.compressText);
     state.activeProject.manualExcluded = Array.isArray(updated.manualExcluded) ? updated.manualExcluded.slice() : [];
     state.activeProject.manualIncluded = Array.isArray(updated.manualIncluded) ? updated.manualIncluded.slice() : [];
+    state.activeProject.focusSets = core.normalizeFocusSets(updated.focusSets);
     state.activeProject.lastPackSnapshot = updated.lastPackSnapshot ? Object.assign({}, updated.lastPackSnapshot) : null;
     state.activeProject.updatedAt = nextTs;
     state.activeProject.handle = liveHandle;
@@ -793,6 +804,7 @@
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
     if (!previewModal.classList.contains('hidden')) previewModal.classList.add('hidden');
+    else if (!focusSaveRow.classList.contains('hidden')) focusSaveRow.classList.add('hidden');
     else if (state.helpOpen) { state.helpOpen = false; syncLayoutVisibility(); }
     else if (state.settingsOpen) { state.settingsOpen = false; syncLayoutVisibility(); }
   });
@@ -898,6 +910,84 @@
     size750.classList.toggle('active', kb === 750);
     size1024.classList.toggle('active', kb === 1024);
     chkCompress.checked = Boolean(state.activeProject && state.activeProject.compressText);
+    renderFocusSets();
+  }
+
+  function renderFocusSets() {
+    const sets = state.activeProject ? core.normalizeFocusSets(state.activeProject.focusSets) : [];
+    if (state.activeProject) state.activeProject.focusSets = sets;
+    if (state.activeFocusSetId && !sets.some((s) => s.id === state.activeFocusSetId)) {
+      state.activeFocusSetId = '';
+    }
+
+    focusSetSelect.innerHTML = '';
+    const defOpt = document.createElement('option');
+    defOpt.value = '';
+    defOpt.textContent = tr('focusSetDefault');
+    focusSetSelect.appendChild(defOpt);
+    for (const fsItem of sets) {
+      const opt = document.createElement('option');
+      opt.value = fsItem.id;
+      opt.textContent = `${fsItem.name} (${fsItem.paths.length})`;
+      if (fsItem.id === state.activeFocusSetId) opt.selected = true;
+      focusSetSelect.appendChild(opt);
+    }
+    focusSetSelect.disabled = !state.activeProject;
+    btnToggleFocusSave.disabled = !state.activeProject || !state.hasPermission;
+    btnDeleteFocusSet.disabled = !state.activeProject || !state.activeFocusSetId;
+
+    quickFocusBar.innerHTML = '';
+    if (!state.activeProject || sets.length === 0) {
+      quickFocusBar.classList.add('hidden');
+      return;
+    }
+    quickFocusBar.classList.remove('hidden');
+
+    const allPill = document.createElement('button');
+    allPill.type = 'button';
+    allPill.className = state.activeFocusSetId ? 'focus-pill' : 'focus-pill active';
+    allPill.textContent = tr('focusSetAllBtn');
+    allPill.title = tr('focusSetAllTitle');
+    allPill.addEventListener('click', async () => {
+      state.activeFocusSetId = '';
+      state.activeProject.manualExcluded = [];
+      state.activeProject.manualIncluded = [];
+      await persistChange();
+      renderFocusSets();
+      renderFileTree();
+      updateStats();
+      setStatus(tr('statusOverridesReset'), 'ok');
+    });
+    quickFocusBar.appendChild(allPill);
+
+    for (const fsItem of sets) {
+      const pill = document.createElement('button');
+      pill.type = 'button';
+      pill.className = fsItem.id === state.activeFocusSetId ? 'focus-pill active' : 'focus-pill';
+      pill.textContent = `${fsItem.name} (${fsItem.paths.length})`;
+      pill.title = tr('focusSetSelectTitle');
+      pill.addEventListener('click', () => applyFocusSetById(fsItem.id));
+      quickFocusBar.appendChild(pill);
+    }
+  }
+
+  async function applyFocusSetById(setId) {
+    if (!state.activeProject) return;
+    if (!setId) {
+      state.activeFocusSetId = '';
+      renderFocusSets();
+      return;
+    }
+    const sets = core.normalizeFocusSets(state.activeProject.focusSets);
+    const target = sets.find((s) => s.id === setId);
+    if (!target) return;
+    const res = store.applyFocusSetSelection(state.activeProject, state.allFiles, state.fileMap, target.paths);
+    state.activeFocusSetId = target.id;
+    await persistChange();
+    renderFocusSets();
+    renderFileTree();
+    updateStats();
+    setStatus(tr('statusFocusApplied', { name: target.name, n: res.matchedCount }), res.missingCount > 0 ? 'warn' : 'ok');
   }
 
   function updateStats() {
@@ -1364,6 +1454,8 @@
     state.allDirsList = [];
     state.expandedDirs.clear();
     state.dirsInitialized = false;
+    state.activeFocusSetId = '';
+    focusSaveRow.classList.add('hidden');
     state.projectRulesName = '';
     state.projectRulesText = '';
     state.parts = [];
@@ -1751,12 +1843,72 @@
 
   btnResetOverrides.addEventListener('click', async () => {
     if (!state.activeProject) return;
+    state.activeFocusSetId = '';
     state.activeProject.manualExcluded = [];
     state.activeProject.manualIncluded = [];
     await persistChange();
+    renderFocusSets();
     renderFileTree();
     updateStats();
     setStatus(tr('statusOverridesReset'), 'ok');
+  });
+
+  focusSetSelect.addEventListener('change', () => applyFocusSetById(focusSetSelect.value));
+  btnToggleFocusSave.addEventListener('click', () => {
+    const show = focusSaveRow.classList.contains('hidden');
+    focusSaveRow.classList.toggle('hidden', !show);
+    if (show) {
+      focusNameInput.value = '';
+      focusNameInput.focus();
+    }
+  });
+  btnCancelFocusSave.addEventListener('click', () => focusSaveRow.classList.add('hidden'));
+
+  async function saveCurrentFocusSet() {
+    if (!state.activeProject) return;
+    const name = focusNameInput.value.trim().slice(0, 40);
+    if (!name) { focusNameInput.focus(); return; }
+    const selected = Array.from(store.getSelectedSet(state.activeProject, state.allFiles)).sort();
+    if (selected.length === 0) {
+      setStatus(tr('statusFocusEmpty'), 'warn');
+      return;
+    }
+    const sets = core.normalizeFocusSets(state.activeProject.focusSets);
+    const key = name.toLowerCase();
+    const existing = sets.find((s) => s.name.toLowerCase() === key);
+    let savedId;
+    if (existing) {
+      existing.name = name;
+      existing.paths = selected;
+      savedId = existing.id;
+    } else {
+      savedId = `fs-${Date.now().toString(36)}`;
+      sets.push({ id: savedId, name, paths: selected });
+    }
+    state.activeProject.focusSets = core.normalizeFocusSets(sets);
+    state.activeFocusSetId = savedId;
+    focusSaveRow.classList.add('hidden');
+    focusNameInput.value = '';
+    await persistChange();
+    renderFocusSets();
+    setStatus(tr('statusFocusSaved', { name, n: selected.length }), 'ok');
+  }
+
+  btnConfirmFocusSave.addEventListener('click', saveCurrentFocusSet);
+  focusNameInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); saveCurrentFocusSet(); }
+  });
+
+  btnDeleteFocusSet.addEventListener('click', async () => {
+    if (!state.activeProject || !state.activeFocusSetId) return;
+    const sets = core.normalizeFocusSets(state.activeProject.focusSets);
+    const victim = sets.find((s) => s.id === state.activeFocusSetId);
+    if (!victim) return;
+    state.activeProject.focusSets = sets.filter((s) => s.id !== victim.id);
+    state.activeFocusSetId = '';
+    await persistChange();
+    renderFocusSets();
+    setStatus(tr('statusFocusDeleted', { name: victim.name }), 'ok');
   });
 
   btnToggleExpand.addEventListener('click', () => {
@@ -1916,13 +2068,36 @@
     });
   }
 
+  const SUPPORTED_CHAT_HOSTS = new Set([
+    'gemini.google.com',
+    'aistudio.google.com',
+    'chatgpt.com',
+    'chat.openai.com',
+    'claude.ai',
+    'chat.deepseek.com'
+  ]);
+
+  function isSupportedChatUrl(url) {
+    try {
+      const u = new URL(url);
+      return u.protocol === 'https:' && SUPPORTED_CHAT_HOSTS.has(u.hostname.toLowerCase());
+    } catch (_) {
+      return false;
+    }
+  }
+
   async function attachPartsToActiveTab(partsArray) {
     if (!Array.isArray(partsArray) || partsArray.length === 0) return;
     const files = partsArray.map((p) => ({ filename: p.filename, content: p.content }));
     try {
       const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
       const tab = tabs && tabs[0];
-      if (!tab || !tab.id) { setStatus('No active tab', 'warn'); return; }
+      if (!tab || !tab.id) { setStatus(tr('statusUnsupportedTab'), 'warn'); return; }
+      if (tab.url && !isSupportedChatUrl(tab.url)) {
+        logEvent('WARN', 'attach', `unsupported-tab: ${tab.url}`);
+        setStatus(tr('statusUnsupportedTab'), 'warn');
+        return;
+      }
       let res;
       try { res = await sendToTab(tab.id, files); }
       catch (_) {
@@ -1937,8 +2112,13 @@
         setStatus((res && res.error) || 'Attach error', 'warn');
       }
     } catch (err) {
-      logEvent('WARN', 'attach', err.message);
-      setStatus(err.message, 'warn');
+      const msg = err && err.message ? err.message : String(err);
+      logEvent('WARN', 'attach', msg);
+      if (/Cannot access|Missing host permission|No tab with id|chrome:\/\//i.test(msg)) {
+        setStatus(tr('statusUnsupportedTab'), 'warn');
+      } else {
+        setStatus(msg, 'warn');
+      }
     }
   }
 

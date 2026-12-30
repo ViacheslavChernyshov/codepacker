@@ -1,0 +1,11 @@
+{
+  "extName": {
+    "message": "CodePacker — Упаковка кода для чатов ИИ"
+  },
+  "extDesc": {
+    "message": "Упаковывайте локальные проекты в текстовые части для чатов ИИ и безопасно применяйте правки с Myers Diff и откатом."
+  },
+  "actionTitle": {
+    "message": "CodePacker"
+  }
+}

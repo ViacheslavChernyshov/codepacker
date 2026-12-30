@@ -1,0 +1,11 @@
+{
+  "extName": {
+    "message": "CodePacker — Пакування коду для чатів ШІ"
+  },
+  "extDesc": {
+    "message": "Пакуйте локальні проєкти в текстові частини для чатів ШІ та безпечно застосовуйте правки з Myers Diff і відкатом."
+  },
+  "actionTitle": {
+    "message": "CodePacker"
+  }
+}

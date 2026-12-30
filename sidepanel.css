@@ -456,6 +456,40 @@ input[type="text"]:focus, input[type="number"]:focus, textarea:focus {
   line-height: 1;
 }
 
+.focus-select {
+  flex: 1;
+  min-width: 0;
+  background: var(--surface-in);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 3px 5px;
+  font: inherit;
+  font-size: 11px;
+}
+
+.quick-focus-bar {
+  gap: 4px;
+  padding-top: 2px;
+}
+
+.focus-pill {
+  padding: 2px 7px;
+  font-size: 10.5px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--panel-2);
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.focus-pill.active {
+  border-color: var(--spark);
+  background: var(--spark-soft);
+  color: var(--spark-text);
+  font-weight: 600;
+}
+
 .parts-area {
   border-top: 1px solid var(--border);
   padding-top: 5px;

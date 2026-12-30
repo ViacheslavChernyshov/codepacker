@@ -1,0 +1,11 @@
+{
+  "extName": {
+    "message": "CodePacker — Pack Code for AI Chats"
+  },
+  "extDesc": {
+    "message": "Pack local projects into plain-text parts for AI web chats and safely apply returned code edits back to your project folder."
+  },
+  "actionTitle": {
+    "message": "CodePacker"
+  }
+}

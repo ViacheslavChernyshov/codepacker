@@ -634,6 +634,17 @@ async function main() {
     await waitFor(cdp, panel.sessionId, `document.getElementById('packStats').textContent.includes('10/11')`);
     await evalJs(cdp, panel.sessionId, `document.getElementById('size750').click(); document.getElementById('size1024').click(); document.getElementById('size500').click(); document.getElementById('chkCompress').click(); document.getElementById('btnGenerateParts').click(); true`);
     await waitFor(cdp, panel.sessionId, `document.getElementById('partsList').children.length === 1 && document.getElementById('statusText').textContent.includes('секрет')`);
+    // Verify unsupported tab shows friendly warning without incrementing attachedCalls
+    await evalJs(cdp, panel.sessionId, `{
+      window.__origQuery = chrome.tabs.query;
+      chrome.tabs.query = async () => [{ id: 9, url: 'https://example.com/' }];
+      window.__preAttach = window.__E2E__.attachedCalls;
+      document.getElementById('btnAttachAll').click();
+    } true`);
+    await waitFor(cdp, panel.sessionId, `document.getElementById('statusBar').classList.contains('warn') && document.getElementById('statusText').textContent.includes('Gemini')`);
+    assert.strictEqual(await evalJs(cdp, panel.sessionId, `window.__E2E__.attachedCalls === window.__preAttach`), true, 'Attach must not call sendMessage on unsupported host');
+    await evalJs(cdp, panel.sessionId, `chrome.tabs.query = window.__origQuery; delete window.__origQuery; delete window.__preAttach; true`);
+
     await evalJs(cdp, panel.sessionId, `document.getElementById('btnAttachAll').click(); document.getElementById('btnDownloadAll').click(); true`);
     await waitFor(cdp, panel.sessionId, `window.__E2E__.attachedCalls >= 1 && window.__E2E__.downloads.length >= 1 && !document.getElementById('btnShowFolder').disabled`);
     await evalJs(cdp, panel.sessionId, `document.getElementById('btnShowFolder').click(); true`);
@@ -800,6 +811,22 @@ async function main() {
     await runAudit(cdp, panel.sessionId, 'qa-en-help-360');
     await screenshot(cdp, panel.sessionId, 'qa-en-help.png');
     await evalJs(cdp, panel.sessionId, `document.getElementById('btnCloseHelp').click(); true`);
+
+    // Focus Sets: save inline "Core Only", verify quick chip, clear all, restore via quick chip, audit at 360px, delete
+    await evalJs(cdp, panel.sessionId, `document.getElementById('btnToggleSideTree').click(); true`);
+    await waitFor(cdp, panel.sessionId, `!document.getElementById('treePanel').classList.contains('hidden')`);
+    const statsBeforeFs = await evalJs(cdp, panel.sessionId, `document.getElementById('packStats').textContent`);
+    await evalJs(cdp, panel.sessionId, `document.getElementById('btnToggleFocusSave').click(); document.getElementById('focusNameInput').value = 'Core Only'; document.getElementById('btnConfirmFocusSave').click(); true`);
+    await waitFor(cdp, panel.sessionId, `!document.getElementById('quickFocusBar').classList.contains('hidden') && document.getElementById('quickFocusBar').textContent.includes('Core Only')`);
+    await evalJs(cdp, panel.sessionId, `document.getElementById('btnClearFiles').click(); true`);
+    await waitFor(cdp, panel.sessionId, `document.getElementById('packStats').textContent.startsWith('0/')`);
+    await evalJs(cdp, panel.sessionId, `[...document.querySelectorAll('#quickFocusBar .focus-pill')].find(b => b.textContent.includes('Core Only')).click(); true`);
+    await waitFor(cdp, panel.sessionId, `document.getElementById('packStats').textContent === ${JSON.stringify(statsBeforeFs)}`);
+    await runAudit(cdp, panel.sessionId, 'qa-en-focus-360');
+    await screenshot(cdp, panel.sessionId, 'qa-en-chat.png');
+    await evalJs(cdp, panel.sessionId, `document.getElementById('btnDeleteFocusSet').click(); true`);
+    await waitFor(cdp, panel.sessionId, `document.getElementById('quickFocusBar').classList.contains('hidden')`);
+    await evalJs(cdp, panel.sessionId, `document.getElementById('btnToggleSideTree').click(); true`);
 
     // RU (360px) - non-UK locale shows RU button last
     await evalJs(cdp, panel.sessionId, `document.getElementById('btnOpenSettings').click(); document.getElementById('langRu').click(); document.getElementById('themeDark').click(); document.getElementById('btnCloseSettings').click(); document.getElementById('tabBtnChat').click(); true`);

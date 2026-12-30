@@ -216,6 +216,7 @@
       id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
       name: handle.name,
       handle,
+      focusSets: [],
       lastPackSnapshot: null,
       updatedAt: Date.now()
     }, getGlobalSettings());
@@ -232,6 +233,7 @@
       compressText: Boolean(proj.compressText),
       manualExcluded: Array.isArray(proj.manualExcluded) ? proj.manualExcluded.slice() : [],
       manualIncluded: Array.isArray(proj.manualIncluded) ? proj.manualIncluded.slice() : [],
+      focusSets: core.normalizeFocusSets(proj.focusSets),
       lastPackSnapshot: proj.lastPackSnapshot && typeof proj.lastPackSnapshot === 'object'
         ? Object.assign({}, proj.lastPackSnapshot)
         : null,
@@ -242,6 +244,7 @@
   async function resetProjectSettings(proj) {
     if (!proj) return;
     core.applyDefaultSettingsToProject(proj, getGlobalSettings());
+    proj.focusSets = [];
     proj.lastPackSnapshot = null;
     await putProject(proj);
     await deleteUndoStack(proj.id);
@@ -506,6 +509,27 @@
     }
   }
 
+  function applyFocusSetSelection(proj, allFiles, fileMap, paths) {
+    const wanted = new Set();
+    for (const p of paths || []) {
+      const norm = core.normalizeRelPath(p);
+      if (norm) wanted.add(norm);
+    }
+    let matchedCount = 0;
+    for (const f of allFiles) {
+      if (f.hardBlocked) continue;
+      const hit = wanted.has(f.path);
+      if (hit) matchedCount++;
+      setFileSelectedOverride(proj, fileMap, f.path, hit);
+    }
+    let missingCount = 0;
+    for (const p of wanted) {
+      const f = fileMap.get(p);
+      if (!f || f.hardBlocked) missingCount++;
+    }
+    return { matchedCount, missingCount };
+  }
+
   root.PackerStorage = {
     getExtensionVersion,
     openDb,
@@ -535,6 +559,7 @@
     scanDirectoryHandle,
     getSelectedSet,
     setFileSelectedOverride,
+    applyFocusSetSelection,
     notifySync,
     onSync
   };

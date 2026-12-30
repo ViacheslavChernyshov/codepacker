@@ -443,7 +443,78 @@ assert.strictEqual(i18n.normalizeLang('ru', { language: 'en-US' }), 'ru');
 
 assert.strictEqual(i18n.localizeReason('Логи', 'en', { language: 'en-US' }), 'Logs');
 assert.strictEqual(i18n.localizeReason('Сборка', 'uk', { language: 'uk-UA' }), 'Збірка');
+assert.strictEqual(i18n.localizeReason('Бинарник', 'en', { language: 'en-US' }), 'Binary');
 assert.strictEqual(i18n.localizeReason('Секрет', 'ru', { language: 'en-US' }), 'Секрет');
+
+// Fenced SEARCH/REPLACE parser + prompt checks (v2.6.0)
+assert(core.buildSearchReplacePrompt('ok', { lang: 'en' }).includes('```text'));
+assert(core.buildSearchReplacePrompt('ok', { lang: 'uk' }).includes('```text'));
+assert(core.buildSearchReplacePrompt('ok', { lang: 'ru' }).includes('```text'));
+
+const fencedSr = [
+  'Updated files:',
+  '```text',
+  'FILE: src/a.js',
+  '<<<<<<< SEARCH',
+  'const x = 1;',
+  '=======',
+  'const x = 2;',
+  '>>>>>>> REPLACE',
+  '',
+  'FILE: src/b.js',
+  '<<<<<<< SEARCH',
+  'const y = 3;',
+  '=======',
+  'const y = 4;',
+  '>>>>>>> REPLACE',
+  '',
+  'DELETE: src/old.js',
+  'RENAME: src/c.js -> src/d.js',
+  '```'
+].join('\n');
+const fencedRes = core.parseAiResponse(fencedSr);
+assert.strictEqual(fencedRes.operations.length, 4, `Expected 4 ops from fenced patch, got ${fencedRes.operations.length}`);
+assert.strictEqual(fencedRes.operations[0].action, 'edit');
+assert.strictEqual(fencedRes.operations[2].action, 'delete');
+assert.strictEqual(fencedRes.operations[3].action, 'rename');
+
+// Bare FILE: outside fence + fenced hunk
+const bareFileFencedHunk = 'FILE: src/a.js\n```text\n<<<<<<< SEARCH\na\n=======\nb\n>>>>>>> REPLACE\n```';
+assert.strictEqual(core.parseAiResponse(bareFileFencedHunk).operations.length, 1);
+
+// 4-backtick fence protecting triple backticks inside SEARCH/REPLACE body
+const fourTickPatch = [
+  '````text',
+  'FILE: README.md',
+  '<<<<<<< SEARCH',
+  '```js',
+  'old()',
+  '```',
+  '=======',
+  '```js',
+  'new()',
+  '```',
+  '>>>>>>> REPLACE',
+  '````'
+].join('\n');
+const fourTickRes = core.parseAiResponse(fourTickPatch);
+assert.strictEqual(fourTickRes.operations.length, 1);
+assert(fourTickRes.operations[0].hunks[0].replace.includes('new()'));
+
+// Prose JS code block with DELETE: MUST be ignored (no false positive!)
+const proseJsFence = 'Example:\n```js\nDELETE: fake.js\n```\n';
+assert.strictEqual(core.parseAiResponse(proseJsFence).operations.length, 0);
+
+// normalizeFocusSets
+const normFs = core.normalizeFocusSets([
+  { id: '1', name: '  Backend  ', paths: ['src\\a.js', 'src/a.js', '.env', '../bad.js'] },
+  { id: '2', name: 'backend', paths: ['src/b.js'] },
+  { name: '   ', paths: ['x.js'] },
+  ...Array.from({ length: 25 }, (_, i) => ({ name: `Set ${i}`, paths: [`f${i}.js`] }))
+]);
+assert.strictEqual(normFs.length, 20, 'normalizeFocusSets must cap at 20');
+assert.strictEqual(normFs[0].name, 'Backend');
+assert.deepStrictEqual(normFs[0].paths, ['src/a.js']);
 
 // Ukrainian prompt builders
 assert(core.buildPlanPrompt('Баг', { mode: 'bugfix', lang: 'uk', projectRules: 'Use TS' }).includes('першопричину'));
@@ -461,12 +532,21 @@ for (const sz of [16, 32, 48, 128]) {
 }
 
 const manifest = JSON.parse(fs.readFileSync(pMod.join(__dirname, 'manifest.json'), 'utf8'));
-assert.strictEqual(manifest.name, 'CodePacker — Pack Code for AI Chats');
-assert.strictEqual(manifest.version, '2.5.0');
+assert.strictEqual(manifest.name, '__MSG_extName__');
+assert.strictEqual(manifest.description, '__MSG_extDesc__');
+assert.strictEqual(manifest.action.default_title, '__MSG_actionTitle__');
+assert.strictEqual(manifest.default_locale, 'en');
+assert.strictEqual(manifest.version, '2.6.0');
 assert.strictEqual(manifest.manifest_version, 3);
-assert(manifest.name.length <= 75, 'CWS manifest name must be <= 75 chars');
-assert(manifest.description.length <= 132, 'CWS manifest description must be <= 132 chars');
 assert.strictEqual(manifest.minimum_chrome_version, '116');
 assert(Array.isArray(manifest.permissions) && manifest.permissions.includes('clipboardRead'), 'manifest must declare clipboardRead');
+
+// Chrome _locales validation (EN, UK, RU)
+for (const loc of ['en', 'uk', 'ru']) {
+  const messages = JSON.parse(fs.readFileSync(pMod.join(__dirname, '_locales', loc, 'messages.json'), 'utf8'));
+  assert(messages.extName && messages.extName.message.length > 0 && messages.extName.message.length <= 75, `${loc} extName length`);
+  assert(messages.extDesc && messages.extDesc.message.length > 0 && messages.extDesc.message.length <= 132, `${loc} extDesc length`);
+  assert(messages.actionTitle && messages.actionTitle.message.length > 0, `${loc} actionTitle`);
+}
 
 console.log('All extension packer-core tests passed.');

@@ -1,4 +1,4 @@
-# Chrome Web Store Submission Guide — CodePacker (`v2.5.0`)
+# Chrome Web Store Submission Guide — CodePacker (`v2.6.0`)
 
 Ready-to-paste copy and checklist for the [Chrome Web Store Developer Dashboard](https://chrome.google.com/webstore/devconsole).
 
@@ -24,18 +24,23 @@ CodePacker turns any local project folder into clean, AI-ready plain-text bundle
 KEY FEATURES
 • Plain-text bundling (500 KB / 750 KB / 1 MB) — generates clean .txt parts with a PROJECT INDEX (no ZIP archives).
 • Incremental Delta mode (Δ) — after the first full pack, rebuilds only files modified since the last run.
-• Smart exclusion rules — toggle presets for build directories, lockfiles, logs, tests, docs, and .gitignore, plus custom glob patterns and a full-screen file configurator with folder sizes.
+• Smart exclusion rules & Focus Sets — toggle presets for build directories, lockfiles, logs, tests, docs, and .gitignore, save named Focus Sets per project for 1-click switching, add custom glob patterns, and inspect folder sizes in full screen.
 • Security & secret redaction — automatically excludes .env, private keys, credentials, .git, and binaries; scans source text and redacts detected API keys, JWTs, private key blocks, and DB URI passwords as [REDACTED] before bundling.
 • One-click Attach & Drag-and-Drop — works on Gemini, Google AI Studio, ChatGPT, Claude, and DeepSeek.
 • Structured prompt modes & built-in Guide (?) — Feature, Bug, and Review modes with automatic AGENTS.md / CLAUDE.md / .aipackprompt inclusion, plus in-app quick-start tips, use cases, and best practices.
-• Safe apply back to disk — parses <<<FULL_FILE:>>>, SEARCH/REPLACE, DELETE, RENAME, and safe Markdown fallback (unchecked by default).
+• Safe apply back to disk — parses <<<FULL_FILE:>>>, fenced or plain SEARCH/REPLACE, DELETE, RENAME, and safe Markdown fallback (unchecked by default).
 • Myers Line Diff & persistent Undo — inspect inline or full-screen diffs, catch on-disk conflicts before overwriting, auto-generate fix prompts for failed hunks, and undo up to 5 applied batches even after reloading the panel.
-• Themes & Localization — Auto / Light / Dark themes and EN / UK / RU interface + prompts (auto-detected from browser locale).
+• Themes & Localization — Auto / Light / Dark themes, native Chrome _locales, and EN / UK / RU interface + prompts (auto-detected from browser locale).
 • Built-in diagnostics — view, copy, download, or write logs to a chosen local folder.
 
 PRIVACY
 All processing happens locally in your browser using the File System Access API and IndexedDB. Your code is only sent to an AI chat when you explicitly click Attach, drag-and-drop a generated part, or paste a prompt yourself.
 ```
+
+### Short Localized Store Descriptions (matches `_locales/*/messages.json`)
+- **English (`en`):** `Pack local projects into plain-text parts for AI web chats and safely apply returned code edits back to your project folder.`
+- **Ukrainian (`uk`):** `Пакуйте локальні проєкти в текстові частини для чатів ШІ та безпечно застосовуйте правки з Myers Diff і відкатом.`
+- **Russian (`ru`):** `Упаковывайте локальные проекты в текстовые части для чатов ИИ и безопасно применяйте правки с Myers Diff и откатом.`
 
 ---
 
@@ -98,6 +103,14 @@ CodePacker runs 100% locally with no login, backend, or paid tier required.
 4. Open a supported AI chat tab (e.g. gemini.google.com) and click "All" (Attach) to inject the .txt part, or switch to the "2. To project" tab and click "Paste" / press Ctrl+V with a <<<FULL_FILE: path>>>...<<<END_FILE>>> block to preview Myers Diff and apply or undo changes.
 ```
 
+### 30-Second Reviewer Screencast Script (if Google requests a video)
+```
+0:00–0:07  Open Chrome Side Panel on gemini.google.com, click "+" and pick a demo folder (shows local File System Access).
+0:07–0:15  Click "Pack" → plain-text part created with [REDACTED] secret masking; click "All" (Attach) → demonstrates scripting + host_permissions.
+0:15–0:24  Switch to "2. To project", copy a sample <<<FULL_FILE:>>> reply, click "Paste" → demonstrates clipboardRead strictly on user click.
+0:24–0:30  Open Myers Diff modal, click "Apply", then "Undo" → demonstrates safe local editing and persistent rollback.
+```
+
 ---
 
 ## 5. Launch Checklist
@@ -105,5 +118,5 @@ CodePacker runs 100% locally with no login, backend, or paid tier required.
 1. Public GitHub repository: `https://github.com/ViacheslavChernyshov/ai-project-packer`.
 2. GitHub Pages enabled (**Settings → Pages → Branch: `main`, Folder: `/docs`**) → `https://viacheslavchernyshov.github.io/ai-project-packer/privacy.html`.
 3. Create/sign in to the Chrome Web Store Developer account (requires Google 2FA and a one-time `$5` registration fee).
-4. Upload `dist/codepacker-v2.5.0.zip` (exactly 13 runtime files, built by `node build-release.js`).
+4. Upload `dist/codepacker-v2.6.0.zip` (exactly 16 runtime files, including `_locales/{en,uk,ru}/messages.json`, built by `node build-release.js`).
 5. Fill in Store Listing, upload `store-assets/*.png`, complete Privacy Practices from Section 3, and click **Submit for Review**.

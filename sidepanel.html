@@ -118,6 +118,7 @@
         <button id="btnGenerateParts" class="primary btn-sm nowrap" type="button" disabled data-i18n="packBtn" data-i18n-title="packBtnTitle" title="Собрать выбранные текстовые файлы в части .txt">⚡ Собрать</button>
         <button id="btnGenerateDelta" class="btn-sm nowrap hidden" type="button" data-i18n-title="deltaBtnTitle" title="Собрать только файлы, изменённые с прошлой полной сборки">Δ Изм. (0)</button>
       </div>
+      <div id="quickFocusBar" class="chip-list quick-focus-bar hidden"></div>
       <div id="partsArea" class="parts-area hidden">
         <div class="row-between">
           <div class="row-tight">
@@ -144,6 +145,16 @@
           <button id="filterExcluded" class="pill" type="button" data-i18n-title="filterExcludedTitle" title="Показать только исключённые файлы">Искл</button>
           <button id="filterHeavy" class="pill" type="button" data-i18n="filterHeavy" data-i18n-title="filterHeavyTitle" title="Отсортировать файлы по убыванию размера">Тяжёлые</button>
         </div>
+      </div>
+      <div class="row-nowrap">
+        <select id="focusSetSelect" class="focus-select" data-i18n-title="focusSetSelectTitle" title="Switch saved file selection set"></select>
+        <button id="btnToggleFocusSave" class="btn-sm nowrap" type="button" data-i18n-title="focusSetSaveTitle" title="Save current file selection as a Focus Set">★+</button>
+        <button id="btnDeleteFocusSet" class="btn-sm danger" type="button" disabled data-i18n-title="focusSetDeleteTitle" title="Delete selected Focus Set">×</button>
+      </div>
+      <div id="focusSaveRow" class="row-nowrap hidden">
+        <input id="focusNameInput" type="text" maxlength="40" data-i18n-placeholder="focusSetNamePlaceholder" placeholder="Set name (e.g. Backend)">
+        <button id="btnConfirmFocusSave" class="primary btn-sm nowrap" type="button" data-i18n="focusSetConfirmBtn" data-i18n-title="focusSetSaveTitle" title="Save Focus Set">Save</button>
+        <button id="btnCancelFocusSave" class="btn-sm" type="button" data-i18n-title="focusSetCancelTitle" title="Cancel">✕</button>
       </div>
       <div class="row-nowrap">
         <input id="fileFilterInput" type="text" data-i18n-placeholder="searchPlaceholder" placeholder="Поиск файла или папки...">

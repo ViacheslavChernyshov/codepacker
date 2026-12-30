@@ -18,9 +18,9 @@
 - **Secret content redaction** — detects high-precision API keys, private key blocks, JWTs, and DB URI passwords, replacing them with `[REDACTED]` before bundling (toggleable in Settings).
 - **Incremental delta packing (`Δ`)** — after the first full pack, rebuilds only files modified since the previous pack (`=== PROJECT DELTA ===`).
 - **One-click attach & drag-and-drop** — attaches `.txt` parts directly into the composer on **Gemini**, **Google AI Studio**, **ChatGPT**, **Claude**, and **DeepSeek**.
-- **Full-screen file configurator** — toggle exclusion presets (build dirs, lockfiles, logs, tests, docs, `.gitignore`), add custom glob rules, inspect folder sizes, and sync instantly back to the Side Panel.
-- **Structured prompt modes & built-in `?` Guide** — `Feature`, `Bug`, and `Review` modes with automatic `AGENTS.md` / `CLAUDE.md` / `.aipackprompt` inclusion, plus an in-app quick-start guide, use cases, and best practices.
-- **3-language localization (`EN` / `UK` / `RU`)** — auto-detects browser locale (English default; Ukrainian browsers default to `UK` and hide `RU`).
+- **Full-screen file configurator & Focus Sets** — toggle exclusion presets (build dirs, lockfiles, logs, tests, docs, `.gitignore`), add custom glob rules, save named **Focus Sets** per project (e.g. *Backend*, *UI*) for 1-click switching, inspect folder sizes, and sync instantly back to the Side Panel.
+- **Structured prompt modes & built-in `?` Guide** — `Feature`, `Bug`, and `Review` modes with automatic `AGENTS.md` / `CLAUDE.md` / `.aipackprompt` inclusion, Markdown-safe fenced `SEARCH/REPLACE`, plus an in-app quick-start guide, use cases, and best practices.
+- **3-language localization (`EN` / `UK` / `RU`)** — native Chrome `_locales` plus dynamic UI/prompt switching (English default; Ukrainian browsers default to `UK` and hide `RU`).
 - **Safe apply back to disk** — supports `<<<FULL_FILE:>>>`, `SEARCH/REPLACE`, `DELETE`, `RENAME`, and safe Markdown fallback (unchecked by default).
 - **Myers Diff & persistent Undo** — inline and full-screen diff viewer, conflict detection before overwriting, auto-generated fix prompts for failed hunks, and up to 5 persistent Undo snapshots stored in `IndexedDB`.
 - **Themes & logs** — Auto / Light / Dark themes (Royal Indigo + Solar Amber brand palette) and built-in log viewer/exporter.
@@ -54,7 +54,7 @@ Requires Node.js (zero npm dependencies).
 
 - Unit tests: `node packer-core.test.js`
 - Headless Chrome CDP E2E & multi-language layout tests: `node ui.e2e.test.js`
-- Build clean release ZIP (13 runtime files only): `node build-release.js` → `dist/codepacker-v<version>.zip`
+- Build clean release ZIP (16 runtime files including `_locales/`): `node build-release.js` → `dist/codepacker-v<version>.zip`
 
 ## Publishing Docs
 
